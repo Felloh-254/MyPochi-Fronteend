@@ -20,7 +20,7 @@ backend project). Currency is KES throughout.
 - **Budgets** — assigned per month, with a period switcher, "copy last month" action, and a budgeted-vs-spent comparison chart
 - **Recurring transactions** — daily/weekly/monthly schedules (rent, salary, subscriptions), with a "post now" action that creates a real transaction and rolls the next run date forward
 - **Goals** — target amount + deadline, progress ring, contributions that optionally post as a real transaction
-- **Transactions** — full ledger, filterable by type, searchable, linked to an account
+- **Transactions** — quick-entry ledger with type filters, search, and account links
 - **Insights** — savings rate, month-over-month spend, highest categories, spending by weekday — all derived client-side from existing data, no extra endpoints needed
 - **Reports** — date-range CSV export, and a print-friendly report view (Print → Save as PDF)
 - **Notifications** — budget-limit, upcoming-bill, and goal-deadline alerts, derived from the same stores (bell icon in the topbar)
@@ -93,4 +93,6 @@ PUT/DELETE /api/goals/:id
 POST       /api/goals/:id/contribute   { amount }
 ```
 
-Transactions now also accept an `account_id` field.
+Transactions now also accept an `account_id` field. The quick-entry modal asks only for the transaction type, amount, account, date, and—when relevant—an optional fee (or source/destination accounts for transfers). Description and notes remain optional under **Add a note or details**. The API supplies safe defaults when optional fields are omitted.
+
+See [TRANSACTION_UX.md](./TRANSACTION_UX.md) for the interaction decisions and the backend compatibility note behind the simplified transaction flow.

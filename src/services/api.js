@@ -14,6 +14,7 @@ async function request(path, { method = 'GET', body, auth = true, idempotencyKey
     const token = localStorage.getItem('mypochi_token')
     if (token) headers.Authorization = `Bearer ${token}`
   }
+
   if (idempotencyKey) {
     headers['Idempotency-Key'] = idempotencyKey
   }

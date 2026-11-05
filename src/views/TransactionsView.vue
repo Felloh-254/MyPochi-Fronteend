@@ -53,15 +53,18 @@ function accountName(accountId) {
     <div class="section-head">
       <div>
         <h2>Transactions</h2>
-        <p>Every dollar in and out, in one ledger.</p>
+        <p>See where your money is going, without the busywork.</p>
       </div>
-      <button class="btn btn-primary" @click="ui.openTxnModal()">+ Add transaction</button>
+      <button class="btn btn-primary" @click="ui.openTxnModal()">+ Quick entry</button>
     </div>
 
-    <div class="filter-row content-enter">
-      <button v-for="f in ['all', 'income', 'expense', 'transfer']" :key="f" :class="{ active: filter === f }" @click="filter = f">
-        {{ f }}
-      </button>
+    <div class="transaction-toolbar content-enter">
+      <div class="filter-row">
+        <button v-for="f in ['all', 'income', 'expense', 'transfer']" :key="f" :class="{ active: filter === f }" @click="filter = f">
+          {{ f }}
+        </button>
+      </div>
+      <span class="transaction-count">{{ filtered.length }} {{ filtered.length === 1 ? 'entry' : 'entries' }}</span>
     </div>
 
     <LoadingSpinner v-if="transactionsStore.loading" size="small" label="Loading transactions…" />
@@ -92,7 +95,12 @@ function accountName(accountId) {
           </tbody>
         </table>
       </div>
-      <p class="empty" v-else>No transactions match yet. Add one to get started.</p>
+      <div class="empty-state" v-else>
+        <span class="empty-icon">✦</span>
+        <strong>{{ ui.searchQuery || filter !== 'all' ? 'Nothing here yet' : 'Your money story starts here' }}</strong>
+        <p>{{ ui.searchQuery || filter !== 'all' ? 'Try another filter or search term.' : 'Add your first transaction and keep your day-to-day spending in view.' }}</p>
+        <button v-if="!ui.searchQuery && filter === 'all'" class="btn btn-primary" @click="ui.openTxnModal()">Add your first transaction</button>
+      </div>
     </div>
   </div>
 </template>
@@ -111,6 +119,13 @@ function accountName(accountId) {
   min-width: 0;
   padding: 8px 22px 22px;
 }
+.transaction-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.transaction-count { color: var(--text-faint); font-size: 12px; }
+.empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 58px 20px; text-align: center; }
+.empty-icon { display: grid; width: 44px; height: 44px; place-items: center; margin-bottom: 4px; border-radius: 14px; background: #f1efff; color: var(--violet); font-size: 20px; }
+.empty-state strong { color: var(--ink); font-size: 15px; }
+.empty-state p { max-width: 330px; color: var(--text-soft); font-size: 13px; line-height: 1.5; }
+.empty-state .btn { margin-top: 8px; }
 
 .transaction-table-scroll {
   max-width: 100%;
@@ -129,6 +144,7 @@ function accountName(accountId) {
 }
 
 @media (max-width: 640px) {
+  .transaction-toolbar { align-items: flex-start; flex-direction: column; }
   .transaction-card {
     padding: 8px 12px 16px;
   }

@@ -11,7 +11,7 @@ The Vue frontend has been successfully updated to match the new transaction API 
 - **GET /api/transactions** — Lists all transactions (basic fields only)
 - Transactions now use ledger entries for account movements
 - Account balances are read-only and computed from ledger entries
-- All create requests should include an `idempotency_key` generated with `crypto.randomUUID()`
+- The frontend still sends an idempotency key automatically to protect against retries; users never need to see or manage it.
 
 ## Files Modified
 
@@ -43,18 +43,14 @@ The Vue frontend has been successfully updated to match the new transaction API 
   - Both getters now use enriched amount field
 
 ### 3. **src/components/AddTransactionModal.vue**
-**Complete Redesign:**
-- **Tab toggle** for "Income/Expense" vs "Transfer"
-- **Income/Expense tab:**
-  - Type toggle: Expense/Income
-  - Fields: title, amount, category, account_id, date, note
-  - Category suggestions from existing budgets and transactions
-  - Single account selection for destination
-  
-- **Transfer tab:**
-  - Fields: title, amount, from_account_id, to_account_id, date, note
-  - No category field (transfers are not categorized)
-  - Separate account selection for source and destination
+**Quick-entry redesign:**
+- One clear type picker: **Spent**, **Received**, or **Moved**
+- Amount is the visual focus and appears before secondary fields
+- Income/expense entries ask only for the destination account
+- Transfers reveal only the source and destination accounts
+- Description, category, date, fee, and note are tucked under an optional details section
+- The modal uses the existing violet, mint, rose, and neutral tokens
+- Minimal submissions rely on backend defaults, so users can save with only the essential information
 
 **Key Features:**
 - Proper payload routing to correct API endpoint

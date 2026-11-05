@@ -15,11 +15,12 @@ const categoryDisplay = () => {
   }
   return props.transaction.category || '—'
 }
+const titleDisplay = () => props.transaction.title || props.transaction.category || (props.transaction.type === 'income' ? 'Money received' : props.transaction.type === 'transfer' ? 'Money moved' : 'Everyday spending')
 </script>
 
 <template>
   <tr>
-    <td class="txn-title">{{ transaction.title }}</td>
+    <td class="txn-title">{{ titleDisplay() }}</td>
     <td>
       <span class="txn-cat"><span class="dot" :style="{ background: categoryColor }"></span>{{ categoryDisplay() }}</span>
     </td>
