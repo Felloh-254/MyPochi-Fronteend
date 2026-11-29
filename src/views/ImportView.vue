@@ -52,7 +52,7 @@ async function runImport() {
   let firstError = null
   for (const row of toImport) {
     const { include, code, ...fields } = row
-    const payload = { ...fields, account_id: targetAccountId.value }
+    const payload = { ...fields, account_id: targetAccountId.value, source: 'csv' }
     if (payload.type !== 'expense' || !payload.transaction_cost) delete payload.transaction_cost
     try {
       await transactionsStore.create(payload, {

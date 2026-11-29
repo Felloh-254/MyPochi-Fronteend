@@ -24,6 +24,8 @@ backend project). Currency is KES throughout.
 - **Insights** — savings rate, month-over-month spend, highest categories, spending by weekday — all derived client-side from existing data, no extra endpoints needed
 - **Reports** — date-range CSV export, and a print-friendly report view (Print → Save as PDF)
 - **Notifications** — budget-limit, upcoming-bill, and goal-deadline alerts, derived from the same stores (bell icon in the topbar)
+- **M-Pesa inbox** — M-Pesa messages (pasted here for now; sent automatically by the Android app later) are recorded by the backend. Unclear ones wait for a one-tap category, and "Remember" teaches the app a payee. Accounts show whether their balance matches the latest M-Pesa SMS, with a one-tap fix.
+- **Loans** — Fuliza and lenders such as Tala, Branch and Hustler Fund are loan accounts showing what you owe. Borrowing is not counted as income.
 - **Import** — upload a CSV; auto-detects a generic format or an M-Pesa statement export, lets you review/edit rows before bulk-importing
 
 ## Project layout
@@ -88,6 +90,10 @@ POST       /api/recurring/:id/pause | /api/recurring/:id/resume | /api/recurring
 GET/POST   /api/goals              PUT/DELETE /api/goals/:id
 POST       /api/goals/:id/contribute   { amount }
 GET        /api/summary?month=YYYY-MM
+POST       /api/mpesa/messages        { account_id?, messages: [{ sender, body, received_at }] }
+GET        /api/mpesa/pending         POST /api/mpesa/pending/:id/approve   DELETE /api/mpesa/pending/:id
+GET/POST   /api/mpesa/rules           DELETE /api/mpesa/rules/:id
+GET/PUT    /api/mpesa/settings        POST /api/mpesa/accounts/:id/adjust
 ```
 
 M-Pesa transactions are keyed as `mpesa:<RECEIPT CODE>` (see `mpesaIdempotencyKey` in

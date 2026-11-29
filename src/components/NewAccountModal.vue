@@ -2,7 +2,7 @@
 import { reactive, computed, ref, watch } from 'vue'
 import { useAccountsStore } from '../stores/accounts'
 import { useUiStore } from '../stores/ui'
-import { ACCOUNT_TYPES, MOBILE_MONEY_PROVIDERS } from '../utils/accountTypes'
+import { ACCOUNT_TYPES, MOBILE_MONEY_PROVIDERS, LENDERS } from '../utils/accountTypes'
 import { CURRENCIES } from '../utils/currencies'
 import { BANKS } from '../utils/accountThemes'
 import BaseModal from './BaseModal.vue'
@@ -22,8 +22,10 @@ function emptyForm(account = null) {
     type,
     provider: account?.provider || (originalType === 'mpesa' ? 'mpesa' : ''),
     bank: bankValue(account),
+    lender: account?.lender || '',
     account_number: account?.account_number || '',
-    balance: account?.balance ?? account?.starting_balance ?? null,
+    // Loans are stored as a negative balance; the form shows the amount owed.
+    balance: account ? Math.abs(account.balance ?? account.starting_balance ?? 0) : null,
     currency: account?.currency || 'KES',
   }
 }
@@ -69,6 +71,15 @@ watch(
 
 watch(() => form.type, (type) => {
   if (type !== 'mobile_money') form.provider = ''
+  if (type !== 'loan') form.lender = ''
+})
+
+const isLoan = computed(() => form.type === 'loan')
+// The backend keeps loan/non-loan fixed once created (the sign of the balance
+// depends on it), so editing only offers compatible types.
+const typeOptions = computed(() => {
+  if (!editing.value) return ACCOUNT_TYPES
+  return ACCOUNT_TYPES.filter((t) => (t.value === 'loan') === (props.account.type === 'loan'))
 })
 
 function selectedCurrency() {
@@ -97,6 +108,7 @@ async function submit() {
       name: form.name.trim(),
       type: form.type,
       provider: form.type === 'mobile_money' ? form.provider : '',
+      lender: isLoan.value ? form.lender : '',
       account_number: form.account_number.trim() || null,
       balance: Number(form.balance) || 0,
       currency: form.currency,
@@ -129,13 +141,23 @@ async function submit() {
         <div class="field">
           <label>Type</label>
           <select v-model="form.type">
-            <option v-for="t in ACCOUNT_TYPES" :key="t.value" :value="t.value">{{ t.label }}</option>
+            <option v-for="t in typeOptions" :key="t.value" :value="t.value">{{ t.label }}</option>
           </select>
         </div>
         <div class="field">
-          <label for="account-balance">Balance</label>
-          <input id="account-balance" v-model.number="form.balance" type="number" step="0.01" placeholder="0.00" required />
+          <label for="account-balance">{{ isLoan ? 'Amount owed now' : 'Balance' }}</label>
+          <input id="account-balance" v-model.number="form.balance" type="number" min="0" step="0.01" placeholder="0.00" :disabled="editing" required />
         </div>
+      </div>
+      <p v-if="editing" class="field-hint">Balances change through transactions. To correct one, record an adjustment transaction.</p>
+
+      <div v-if="isLoan" class="field">
+        <label for="account-lender">Lender</label>
+        <select id="account-lender" v-model="form.lender" required>
+          <option value="" disabled>Who lent you the money?</option>
+          <option v-for="l in LENDERS" :key="l.value" :value="l.value">{{ l.label }}</option>
+        </select>
+        <p class="field-hint">M-Pesa messages from this lender will be recorded as borrowing and repayments, not income or spending.</p>
       </div>
 
       <div v-if="form.type === 'bank'" class="field">
@@ -219,6 +241,11 @@ async function submit() {
 </template>
 
 <style scoped>
+.field-hint {
+  font-size: 12px;
+  color: var(--text-soft);
+  margin: -6px 0 12px;
+}
 .optional {
   float: right;
   color: var(--text-faint);

@@ -1,11 +1,17 @@
 <script setup>
+import { onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useUiStore } from '../stores/ui'
+import { useMpesaStore } from '../stores/mpesa'
 import Icon from './Icon.vue'
 import logo from '../assets/Logo.png'
 
 const route = useRoute()
 const ui = useUiStore()
+const mpesa = useMpesaStore()
+
+// Badge count for the inbox; failures are silent (the inbox page reports them).
+onMounted(() => mpesa.fetchPending().catch(() => {}))
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
@@ -14,6 +20,7 @@ const navItems = [
   { to: '/recurring', label: 'Recurring', icon: 'repeat' },
   { to: '/goals', label: 'Goals', icon: 'target' },
   { to: '/transactions', label: 'Transactions', icon: 'transactions' },
+  { to: '/inbox', label: 'M-Pesa inbox', icon: 'inbox', badge: 'mpesaReview' },
   { to: '/insights', label: 'Insights', icon: 'trending' },
   { to: '/reports', label: 'Reports', icon: 'fileText' },
   { to: '/import', label: 'Import', icon: 'upload' },
@@ -61,6 +68,7 @@ const navItems = [
       >
         <Icon :name="item.icon" />
         <span>{{ item.label }}</span>
+        <span v-if="item.badge && mpesa.reviewCount" class="nav-badge" :aria-label="`${mpesa.reviewCount} to review`">{{ mpesa.reviewCount }}</span>
       </router-link>
     </nav>
   </aside>
@@ -69,6 +77,30 @@ const navItems = [
 </template>
 
 <style scoped>
+.nav-item {
+  position: relative;
+}
+.nav-badge {
+  margin-left: auto;
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--rose);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.sidebar.collapsed .nav-badge {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  min-width: 8px;
+  height: 8px;
+  padding: 0;
+  font-size: 0;
+}
 .sidebar {
   width: 248px;
   flex-shrink: 0;

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { formatCurrency } from '../utils/format'
 import { accountTheme } from '../utils/accountThemes'
 import { useAccountsStore } from '../stores/accounts'
+import { useMpesaStore, effectiveDrift } from '../stores/mpesa'
 import Icon from './Icon.vue'
 
 const props = defineProps({
@@ -11,9 +12,18 @@ const props = defineProps({
 const emit = defineEmits(['delete', 'edit'])
 
 const accountsStore = useAccountsStore()
+const mpesaStore = useMpesaStore()
 const showBalance = ref(true)
 const balance = computed(() => accountsStore.balanceFor(props.account.id))
 const theme = computed(() => accountTheme(props.account))
+const isLoan = computed(() => props.account.type === 'loan')
+const drift = computed(() => effectiveDrift(accountsStore, mpesaStore, props.account.id))
+const driftLabel = computed(() => {
+  if (drift.value == null) return ''
+  if (Math.abs(drift.value) < 1) return 'Matches your M-Pesa SMS'
+  if (isLoan.value) return `SMS says you owe ${formatCurrency(Math.abs(props.account.reported_balance))}`
+  return `${drift.value > 0 ? 'App shows' : 'App is short by'} ${formatCurrency(Math.abs(drift.value))}${drift.value > 0 ? ' more than SMS' : ''}`
+})
 const balanceSize = computed(() => {
   const absoluteBalance = Math.abs(balance.value)
   if (absoluteBalance >= 10000000) return 'balance-compact'
@@ -49,7 +59,7 @@ const balanceSize = computed(() => {
     <div class="account-number mono">{{ account.account_number || '••••  ••••  ••••' }}</div>
     <div class="balance-block">
       <div class="balance-heading">
-        <span class="balance-label">{{ account.currency || 'KES' }} · Available balance</span>
+        <span class="balance-label">{{ account.currency || 'KES' }} · {{ isLoan ? 'Owed' : 'Available balance' }}</span>
         <button
           type="button"
           class="balance-toggle"
@@ -60,14 +70,37 @@ const balanceSize = computed(() => {
           <Icon :name="showBalance ? 'eye' : 'eyeOff'" size="15" />
         </button>
       </div>
-      <div class="account-balance mono" :class="[balanceSize, { negative: balance < 0 }]">
-        {{ showBalance ? formatCurrency(balance) : '******' }}
+      <div class="account-balance mono" :class="[balanceSize, { negative: balance < 0 && !isLoan }]">
+        {{ showBalance ? formatCurrency(isLoan ? Math.abs(balance) : balance) : '******' }}
       </div>
+      <router-link
+        v-if="driftLabel"
+        to="/inbox"
+        class="drift-badge"
+        :class="{ ok: Math.abs(drift) < 1 }"
+        :title="account.reported_at ? `Last SMS balance: ${formatCurrency(account.reported_balance)}` : ''"
+      >
+        {{ Math.abs(drift) < 1 ? '✓' : '!' }} {{ driftLabel }}
+      </router-link>
     </div>
   </div>
 </template>
 
 <style scoped>
+.drift-badge {
+  align-self: flex-start;
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #a3324a;
+  text-decoration: none;
+}
+.drift-badge.ok {
+  color: #1d7a44;
+}
 .account-card {
   aspect-ratio: 1.586 / 1;
   position: relative;

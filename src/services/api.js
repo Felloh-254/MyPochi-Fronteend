@@ -167,5 +167,17 @@ export const api = {
     body: payload
   }),
 
+  // ---- M-Pesa SMS ingest ----
+  ingestMpesa: (payload) => request('/api/mpesa/messages', { method: 'POST', body: payload, notify: false }),
+  getMpesaPending: () => request('/api/mpesa/pending'),
+  approveMpesaPending: (id, payload) => request(`/api/mpesa/pending/${id}/approve`, { method: 'POST', body: payload, notify: false }),
+  dismissMpesaPending: (id) => request(`/api/mpesa/pending/${id}`, { method: 'DELETE', notify: false }),
+  getMpesaRules: () => request('/api/mpesa/rules'),
+  saveMpesaRule: (payload) => request('/api/mpesa/rules', { method: 'POST', body: payload, notify: false }),
+  deleteMpesaRule: (id) => request(`/api/mpesa/rules/${id}`, { method: 'DELETE', notify: false }),
+  getMpesaSettings: () => request('/api/mpesa/settings'),
+  saveMpesaSettings: (payload) => request('/api/mpesa/settings', { method: 'PUT', body: payload, notify: false }),
+  adjustMpesaBalance: (accountId) => request(`/api/mpesa/accounts/${accountId}/adjust`, { method: 'POST', notify: false }),
+
   getSummary: (month) => request(`/api/summary${month ? `?month=${month}` : ''}`),
 }

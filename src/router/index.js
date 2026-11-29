@@ -7,6 +7,7 @@ import { useRecurringStore } from '../stores/recurring'
 import { useSummaryStore } from '../stores/summary'
 import { useTransactionsStore } from '../stores/transactions'
 import { useUiStore } from '../stores/ui'
+import { useMpesaStore } from '../stores/mpesa'
 
 const routeLoaders = {
   accounts: () => Promise.all([useAccountsStore().fetch(), useTransactionsStore().fetch()]),
@@ -21,6 +22,7 @@ const routeLoaders = {
   ]),
   goals: () => useGoalsStore().fetch(),
   import: () => useAccountsStore().fetch(),
+  inbox: () => Promise.all([useMpesaStore().fetch(), useAccountsStore().fetch(), useTransactionsStore().fetch()]),
   insights: () => Promise.all([
     useTransactionsStore().fetch(),
     useBudgetsStore().fetch(),
@@ -101,6 +103,12 @@ const routes = [
     name: 'reports',
     component: () => import('../views/ReportsView.vue'),
     meta: { title: 'Reports', requiresAuth: true, loadData: 'reports' },
+  },
+  {
+    path: '/inbox',
+    name: 'inbox',
+    component: () => import('../views/InboxView.vue'),
+    meta: { title: 'M-Pesa inbox', requiresAuth: true, loadData: 'inbox' },
   },
   {
     path: '/import',
