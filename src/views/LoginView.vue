@@ -3,6 +3,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import logo from '../assets/Logo.png'
+import { isAndroidApp } from '../native/mpesaSms'
 
 const router = useRouter()
 const route = useRoute()
@@ -10,7 +11,10 @@ const auth = useAuthStore()
 const mode = ref('login')
 const form = reactive({ email: '', password: '', name: '' })
 const googleReady = ref(false)
-const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+// Google blocks its sign-in inside app WebViews, so the Android app uses
+// email and password (a native Google sign-in can be added later).
+const googleClientId = isAndroidApp() ? '' : import.meta.env.VITE_GOOGLE_CLIENT_ID
+const showGoogle = !isAndroidApp()
 
 function handleGoogleCredential(response) {
   auth.googleLogin(response.credential)
@@ -119,13 +123,15 @@ function toggleMode() {
           </button>
         </form>
 
+        <template v-if="showGoogle && googleClientId">
         <div class="auth-divider"><span>or</span></div>
 
         <button type="button" class="google-btn submit-button" :disabled="auth.loading || (!!googleClientId && !googleReady)" :aria-busy="auth.loading" @click="signInWithGoogle">
           <span v-if="auth.loading" class="btn-spinner" aria-hidden="true"></span>
           <span class="google-mark" aria-hidden="true">G</span>
-          {{ auth.loading ? 'Signing in…' : googleReady ? 'Continue with Google' : 'Google sign-in unavailable' }}
+          {{ auth.loading ? 'Signing in…' : googleReady ? 'Continue with Google' : 'Loading Google…' }}
         </button>
+        </template>
 
         <p class="switch">
           {{ mode === 'login' ? 'New to MyPochi?' : 'Already have an account?' }}

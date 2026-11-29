@@ -14,32 +14,70 @@ function parseAmount(value) {
   return Number(String(value).replace(/,/g, '').trim()) || 0
 }
 
-// Returns { rows: [{ title, amount, type, category, date, note, include }], format: 'mpesa' | 'generic' }
+// The idempotency key every capture path (SMS, CSV, Daraja) uses for an
+// M-Pesa transaction, so the same transaction is only ever recorded once.
+export function mpesaIdempotencyKey(code) {
+  const c = String(code || '').trim().toUpperCase()
+  return c ? `mpesa:${c}` : null
+}
+
+// Returns { rows: [{ title, amount, transaction_cost, type, category, date, note, code, include }],
+//           format: 'mpesa' | 'generic' }
 export function parseTransactionsCsv(fileText) {
   const parsed = Papa.parse(fileText, { header: true, skipEmptyLines: true })
   const fields = parsed.meta.fields || []
 
   if (looksLikeMpesa(fields)) {
-    return { format: 'mpesa', rows: parsed.data.map(mapMpesaRow).filter(Boolean) }
+    return { format: 'mpesa', rows: mergeMpesaCharges(parsed.data.map(mapMpesaRow).filter(Boolean)) }
   }
   return { format: 'generic', rows: parsed.data.map(mapGenericRow).filter(Boolean) }
 }
 
 function mapMpesaRow(row) {
   const paidIn = parseAmount(row['Paid In'])
-  const withdrawn = parseAmount(row['Withdrawn'])
+  const withdrawn = Math.abs(parseAmount(row['Withdrawn'])) // some exports sign withdrawals
   if (!paidIn && !withdrawn) return null
 
-  const date = (row['Completion Time'] || '').split(' ')[0] // "2026-07-14 10:32:11" -> "2026-07-14"
+  const completion = (row['Completion Time'] || '').trim() // "2026-07-14 10:32:11"
+  const details = row['Details']?.trim() || 'M-Pesa transaction'
+  const code = (row['Receipt No.'] || '').trim().toUpperCase()
   return {
-    title: row['Details']?.trim() || 'M-Pesa transaction',
+    title: details,
     amount: paidIn || withdrawn,
+    transaction_cost: 0,
     type: paidIn ? 'income' : 'expense',
     category: 'M-Pesa',
-    date: normalizeDate(date),
-    note: row['Receipt No.'] ? `Receipt ${row['Receipt No.']}` : '',
+    date: normalizeDate(completion.split(' ')[0]),
+    sortKey: completion,
+    note: code ? `M-Pesa ${code}` : '',
+    code,
+    isCharge: !paidIn && /\bcharge\b/i.test(details),
     include: true,
   }
+}
+
+// Statements list the fee as its own "... Charge" row sharing the receipt
+// number of the payment. Fold it into that payment's transaction_cost so the
+// result matches what the SMS parser produces for the same transaction.
+// Rows come back oldest first, so balances build up in the order they happened.
+function mergeMpesaCharges(rows) {
+  const mainByCode = new Map()
+  for (const r of rows) {
+    if (!r.isCharge && r.type === 'expense' && r.code && !mainByCode.has(r.code)) mainByCode.set(r.code, r)
+  }
+  const out = []
+  for (const r of rows) {
+    const main = r.isCharge && mainByCode.get(r.code)
+    if (main) {
+      main.transaction_cost += r.amount
+      continue
+    }
+    if (r.isCharge) r.category = 'Fees'
+    out.push(r)
+  }
+  return out
+    .sort((a, b) => a.sortKey.localeCompare(b.sortKey))
+    .map(({ sortKey, isCharge, ...row }) => row)
 }
 
 function mapGenericRow(row) {

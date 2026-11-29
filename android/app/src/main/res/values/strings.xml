@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MyPochi</string>
+    <string name="title_activity_main">MyPochi</string>
+    <string name="package_name">ke.mypochi.app</string>
+    <string name="custom_url_scheme">ke.mypochi.app</string>
+</resources>

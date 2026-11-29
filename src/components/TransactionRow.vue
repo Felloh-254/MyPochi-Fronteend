@@ -20,7 +20,10 @@ const titleDisplay = () => props.transaction.title || props.transaction.category
 
 <template>
   <tr>
-    <td class="txn-title">{{ titleDisplay() }}</td>
+    <td class="txn-title">
+      {{ titleDisplay() }}
+      <span v-if="transaction.source === 'sms'" class="src-badge" :title="transaction.external_ref ? `From M-Pesa SMS ${transaction.external_ref}` : 'From M-Pesa SMS'">SMS</span>
+    </td>
     <td>
       <span class="txn-cat"><span class="dot" :style="{ background: categoryColor }"></span>{{ categoryDisplay() }}</span>
     </td>
@@ -39,6 +42,17 @@ const titleDisplay = () => props.transaction.title || props.transaction.category
 <style scoped>
 .txn-title {
   font-weight: 600;
+}
+.src-badge {
+  margin-left: 6px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--mint-soft);
+  color: #1d7a44;
+  vertical-align: middle;
 }
 .txn-cat {
   display: inline-flex;

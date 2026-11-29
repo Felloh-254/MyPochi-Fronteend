@@ -1,0 +1,11 @@
+{
+  "appId": "ke.mypochi.app",
+  "appName": "MyPochi",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

@@ -184,8 +184,9 @@ const todayLabel = new Date().toLocaleDateString('en-US', {
 }
 
 @media (max-width: 760px) {
+  /* Phones use the bottom bar's "More" button for the menu. */
   .menu-toggle {
-    display: inline-flex;
+    display: none;
   }
   .topbar {
     padding: 18px;

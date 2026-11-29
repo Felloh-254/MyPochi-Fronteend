@@ -20,10 +20,26 @@ export const useAccountsStore = defineStore('accounts', {
       return account.balance ?? account.starting_balance ?? 0
     },
 
+    // Net worth: loan balances are negative, so they reduce the total.
     totalBalance() {
       const items = Array.isArray(this.items) ? this.items : []
       return items.reduce((sum, a) => sum + this.balanceFor(a.id), 0)
     },
+
+    // Total currently owed across loan accounts, as a positive number.
+    totalOwed: (state) => (Array.isArray(state.items) ? state.items : [])
+      .filter((a) => a.type === 'loan')
+      .reduce((sum, a) => sum + Math.max(0, -(a.balance || 0)), 0),
+
+    // App balance minus the latest balance reported by SMS. null when no SMS
+    // has reported a balance; |drift| < 1 shilling is treated as matching.
+    driftFor: (state) => (accountId) => {
+      const a = (Array.isArray(state.items) ? state.items : []).find((x) => x.id === accountId)
+      if (!a || a.reported_balance == null) return null
+      return Math.round(((a.balance || 0) - a.reported_balance) * 100) / 100
+    },
+
+    mpesaAccounts: (state) => (Array.isArray(state.items) ? state.items : []).filter((a) => a.provider === 'mpesa'),
   },
 
   actions: {

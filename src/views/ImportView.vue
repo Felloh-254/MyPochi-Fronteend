@@ -4,7 +4,7 @@ import { useTransactionsStore } from '../stores/transactions'
 import { useAccountsStore } from '../stores/accounts'
 import ErrorAlert from '../components/ErrorAlert.vue'
 import { useErrorHandler } from '../utils/useErrorHandler'
-import { parseTransactionsCsv } from '../utils/csvImport'
+import { parseTransactionsCsv, mpesaIdempotencyKey } from '../utils/csvImport'
 import { formatCurrency, formatDate } from '../utils/format'
 
 const transactionsStore = useTransactionsStore()
@@ -17,6 +17,8 @@ const fileName = ref('')
 const targetAccountId = ref(null)
 const importing = ref(false)
 const importedCount = ref(0)
+const failedCount = ref(0)
+const importTotal = ref(0)
 
 function handleFile(e) {
   const file = e.target.files[0]
@@ -28,33 +30,49 @@ function handleFile(e) {
     rows.value = result.rows
     format.value = result.format
     importedCount.value = 0
+    failedCount.value = 0
   }
   reader.readAsText(file)
 }
 
 const includedRows = computed(() => rows.value.filter((r) => r.include))
 const totalIncome = computed(() => includedRows.value.filter((r) => r.type === 'income').reduce((s, r) => s + r.amount, 0))
-const totalExpense = computed(() => includedRows.value.filter((r) => r.type === 'expense').reduce((s, r) => s + r.amount, 0))
+const totalExpense = computed(() => includedRows.value.filter((r) => r.type === 'expense').reduce((s, r) => s + r.amount + (r.transaction_cost || 0), 0))
 
 async function runImport() {
   if (!targetAccountId.value || !includedRows.value.length) return
   importing.value = true
-  // Real bulk-import would ideally hit one backend endpoint; looping
-  // client-side keeps this working today against the same per-transaction
-  // POST /api/transactions route everything else already uses.
+  importedCount.value = 0
+  failedCount.value = 0
+  // Rows are posted oldest first. M-Pesa rows use the receipt number as the
+  // idempotency key, so importing the same statement twice (or a statement
+  // that overlaps SMS-captured transactions) never creates duplicates.
   const toImport = [...includedRows.value]
-  try {
-    for (const row of toImport) {
-      await transactionsStore.create({ ...row, account_id: targetAccountId.value })
+  importTotal.value = toImport.length
+  let firstError = null
+  for (const row of toImport) {
+    const { include, code, ...fields } = row
+    const payload = { ...fields, account_id: targetAccountId.value, source: 'csv' }
+    if (payload.type !== 'expense' || !payload.transaction_cost) delete payload.transaction_cost
+    try {
+      await transactionsStore.create(payload, {
+        idempotencyKey: mpesaIdempotencyKey(code) || crypto.randomUUID(),
+        notify: false,
+        refreshAccounts: false,
+      })
       row.include = false
       importedCount.value += 1
+    } catch (e) {
+      failedCount.value += 1
+      firstError ??= e.message || 'Request failed.'
     }
-    rows.value = []
-  } catch (e) {
-    addError(`Import stopped after ${importedCount.value} transactions: ${e.message || 'Request failed.'}`)
-  } finally {
-    importing.value = false
   }
+  await transactionsStore._refreshAccounts()
+  rows.value = rows.value.filter((r) => r.include)
+  if (failedCount.value) {
+    addError(`${failedCount.value} row(s) were not imported and are still selected below. First error: ${firstError}`)
+  }
+  importing.value = false
 }
 </script>
 
@@ -83,7 +101,9 @@ async function runImport() {
       </label>
     </div>
 
-    <p v-if="importedCount" class="success-banner content-enter">Imported {{ importedCount }} transactions.</p>
+    <p v-if="importedCount && !importing" class="success-banner content-enter">
+      Imported {{ importedCount }} transactions. Rows already recorded earlier were skipped automatically.
+    </p>
 
     <template v-if="rows.length">
       <div class="card preview-head content-enter content-enter--delay-1">
@@ -102,7 +122,7 @@ async function runImport() {
           </select>
           <button class="btn btn-primary submit-button" :disabled="!targetAccountId || importing" :aria-busy="importing" @click="runImport">
             <span v-if="importing" class="btn-spinner" aria-hidden="true"></span>
-            {{ importing ? 'Importing…' : `Import ${includedRows.length} transactions` }}
+            {{ importing ? `Importing ${importedCount + failedCount}/${importTotal}…` : `Import ${includedRows.length} transactions` }}
           </button>
         </div>
       </div>
@@ -128,6 +148,7 @@ async function runImport() {
               <td class="txn-date">{{ r.type }}</td>
               <td class="txn-amt mono" :class="r.type === 'income' ? 'positive' : 'negative'">
                 {{ r.type === 'income' ? '+' : '−' }}{{ formatCurrency(r.amount) }}
+                <span v-if="r.transaction_cost" class="fee-note">+ {{ formatCurrency(r.transaction_cost) }} fee</span>
               </td>
             </tr>
           </tbody>
@@ -138,6 +159,11 @@ async function runImport() {
 </template>
 
 <style scoped>
+.fee-note {
+  display: block;
+  font-size: 11px;
+  color: var(--text-soft);
+}
 .view {
   display: flex;
   flex-direction: column;

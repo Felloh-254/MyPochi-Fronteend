@@ -2,21 +2,25 @@
 import { reactive, computed, onMounted, ref } from 'vue'
 import { useGoalsStore } from '../stores/goals'
 import { useAccountsStore } from '../stores/accounts'
+import { useTransactionsStore } from '../stores/transactions'
 import { useUiStore } from '../stores/ui'
 import { formatCurrency } from '../utils/format'
 import BaseModal from './BaseModal.vue'
 
 const goalsStore = useGoalsStore()
 const accountsStore = useAccountsStore()
+const transactionsStore = useTransactionsStore()
 const ui = useUiStore()
 
-onMounted(() => {
-  if (accountsStore.items.length === 0) accountsStore.fetch()
+onMounted(async () => {
+  if (accountsStore.items.length === 0) await accountsStore.fetch().catch(() => {})
+  if (!form.account_id) form.account_id = accountsStore.items[0]?.id ?? null
 })
 
 const goal = computed(() => goalsStore.items.find((g) => g.id === ui.contributeGoalId))
 const submitting = ref(false)
-const error = computed(() => goalsStore.error)
+const localError = ref(null)
+const error = computed(() => localError.value || goalsStore.error)
 
 const form = reactive({
   amount: null,
@@ -32,16 +36,38 @@ function close() {
 async function submit() {
   if (submitting.value) return
   if (!goal.value) return close()
+  localError.value = null
+  const amount = Number(form.amount)
+  if (form.logTransaction && !form.account_id) {
+    localError.value = 'Choose the account the money came from.'
+    return
+  }
   submitting.value = true
   try {
-    await goalsStore.contribute(goal.value.id, Number(form.amount), {
-      accountId: form.logTransaction ? form.account_id : null,
-      createTransaction: form.logTransaction,
-    })
+    // Record the money leaving the account first: if that fails (for example
+    // insufficient funds) the goal counter is left untouched.
+    if (form.logTransaction) {
+      try {
+        await transactionsStore.create({
+          type: 'expense',
+          amount,
+          account_id: form.account_id,
+          category: 'Savings',
+          title: `Saved to ${goal.value.name}`,
+        }, { notify: false })
+      } catch (e) {
+        localError.value = e.message || 'Could not record the transaction.'
+        return
+      }
+    }
+    await goalsStore.contribute(goal.value.id, amount)
     form.amount = null
     close()
   } catch {
     // The store exposes the API error; keep the form open for correction.
+    if (form.logTransaction) {
+      localError.value = 'The transaction was saved, but the goal was not updated. Add the contribution again without “Also record this as a transaction”.'
+    }
   } finally {
     submitting.value = false
   }

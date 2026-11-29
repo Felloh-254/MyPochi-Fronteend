@@ -6,6 +6,9 @@ import { useUiStore } from './stores/ui'
 import AppSidebar from './components/AppSidebar.vue'
 import AppTopbar from './components/AppTopbar.vue'
 import AddTransactionModal from './components/AddTransactionModal.vue'
+import BottomNav from './components/BottomNav.vue'
+import GetAppBanner from './components/GetAppBanner.vue'
+import { isAndroidApp, phoneSms } from './native/mpesaSms'
 import ErrorAlert from './components/ErrorAlert.vue'
 import './styles/animations.css'
 
@@ -32,14 +35,25 @@ function retryRouteData() {
   window.location.reload()
 }
 
+// In the Android app, nudge a sync whenever the app is opened so anything
+// queued offline goes up promptly. No-op in the browser.
+function nudgeSync() {
+  if (isAndroidApp() && auth.isAuthenticated && document.visibilityState === 'visible') {
+    phoneSms.syncNow().catch(() => {})
+  }
+}
+
 onMounted(() => {
   window.addEventListener('auth:unauthorized', handleUnauthorized)
   window.addEventListener("app:success", handleSuccess)
+  document.addEventListener('visibilitychange', nudgeSync)
+  nudgeSync()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('auth:unauthorized', handleUnauthorized)
   window.removeEventListener("app:success", handleSuccess)
+  document.removeEventListener('visibilitychange', nudgeSync)
 })
 </script>
 
@@ -48,6 +62,7 @@ onBeforeUnmount(() => {
     <AppSidebar />
     <div class="main">
       <AppTopbar class="no-print" />
+      <GetAppBanner />
       <ErrorAlert
         v-if="ui.routeDataError"
         class="route-error no-print"
@@ -62,6 +77,7 @@ onBeforeUnmount(() => {
         </router-view>
       </main>
     </div>
+    <BottomNav />
   </div>
   <router-view v-else v-slot="{ Component, route }">
     <component :is="Component" :key="route.fullPath" />
@@ -95,7 +111,8 @@ onBeforeUnmount(() => {
 
 @media (max-width: 760px) {
   .content {
-    padding: 4px 18px 40px;
+    /* room for the bottom navigation bar */
+    padding: 4px 16px calc(96px + env(safe-area-inset-bottom));
   }
 }
 .app-toast {
@@ -119,5 +136,5 @@ onBeforeUnmount(() => {
 .toast-check { color: #5eead4; font-size: 16px; }
 .app-toast-enter-active, .app-toast-leave-active { transition: opacity 220ms ease, transform 220ms ease; }
 .app-toast-enter-from, .app-toast-leave-to { opacity: 0; transform: translateY(10px); }
-@media (max-width: 640px) {.app-toast { right: 16px; bottom: 16px; left: 16px; max-width: none; } }
+@media (max-width: 640px) {.app-toast { right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); left: 16px; max-width: none; } }
 </style>

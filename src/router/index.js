@@ -7,10 +7,13 @@ import { useRecurringStore } from '../stores/recurring'
 import { useSummaryStore } from '../stores/summary'
 import { useTransactionsStore } from '../stores/transactions'
 import { useUiStore } from '../stores/ui'
+import { useMpesaStore } from '../stores/mpesa'
 
 const routeLoaders = {
   accounts: () => Promise.all([useAccountsStore().fetch(), useTransactionsStore().fetch()]),
-  budgets: () => Promise.all([useBudgetsStore().fetch(), useBudgetsStore().fetchHistory(6)]),
+  // The budgeted-vs-spent chart reads summary.monthly_data; there is no
+  // separate budgets history endpoint.
+  budgets: () => Promise.all([useBudgetsStore().fetch(), useSummaryStore().fetch()]),
   dashboard: () => Promise.all([
     useBudgetsStore().fetch(),
     useTransactionsStore().fetch(),
@@ -19,6 +22,7 @@ const routeLoaders = {
   ]),
   goals: () => useGoalsStore().fetch(),
   import: () => useAccountsStore().fetch(),
+  inbox: () => Promise.all([useMpesaStore().fetch(), useAccountsStore().fetch(), useTransactionsStore().fetch()]),
   insights: () => Promise.all([
     useTransactionsStore().fetch(),
     useBudgetsStore().fetch(),
@@ -99,6 +103,18 @@ const routes = [
     name: 'reports',
     component: () => import('../views/ReportsView.vue'),
     meta: { title: 'Reports', requiresAuth: true, loadData: 'reports' },
+  },
+  {
+    path: '/inbox',
+    name: 'inbox',
+    component: () => import('../views/InboxView.vue'),
+    meta: { title: 'M-Pesa inbox', requiresAuth: true, loadData: 'inbox' },
+  },
+  {
+    path: '/phone-sync',
+    name: 'phone-sync',
+    component: () => import('../views/PhoneSyncView.vue'),
+    meta: { title: 'Phone sync', requiresAuth: true },
   },
   {
     path: '/import',
