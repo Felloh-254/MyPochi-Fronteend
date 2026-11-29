@@ -1,5 +1,8 @@
 apply plugin: 'com.android.application'
 
+def appVersionCode = Integer.parseInt(System.getenv("APP_VERSION_CODE") ?: "1")
+def appVersionName = System.getenv("APP_VERSION_NAME") ?: "0.1.0"
+
 android {
     namespace = "ke.mypochi.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -8,8 +11,8 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // CI sets these from the build number so each APK installs over the last.
-        versionCode (System.getenv("APP_VERSION_CODE") ?: "1") as Integer
-        versionName System.getenv("APP_VERSION_NAME") ?: "0.1.0"
+        versionCode appVersionCode
+        versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
