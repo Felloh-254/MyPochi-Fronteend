@@ -26,10 +26,13 @@ android {
         stableDebug {
             def ks = System.getenv("DEBUG_KEYSTORE_PATH")
             if (ks && file(ks).exists()) {
+                def storePass = System.getenv("DEBUG_KEYSTORE_PASSWORD") ?: "android"
                 storeFile file(ks)
-                storePassword System.getenv("DEBUG_KEYSTORE_PASSWORD") ?: "android"
+                storePassword storePass
                 keyAlias System.getenv("DEBUG_KEY_ALIAS") ?: "androiddebugkey"
-                keyPassword System.getenv("DEBUG_KEY_PASSWORD") ?: "android"
+                // In a PKCS12 keystore (as created in ANDROID.md) the key
+                // password is the store password.
+                keyPassword System.getenv("DEBUG_KEY_PASSWORD") ?: storePass
             }
         }
     }
