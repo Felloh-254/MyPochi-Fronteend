@@ -1,5 +1,8 @@
 const BASE_URL = import.meta.env.VITE_API_URL
 
+// The absolute API URL, also handed to the Android app for background sync.
+export const API_BASE_URL = BASE_URL
+
 export class ApiError extends Error {
   constructor(message, status) {
     super(message)
@@ -178,6 +181,11 @@ export const api = {
   getMpesaSettings: () => request('/api/mpesa/settings'),
   saveMpesaSettings: (payload) => request('/api/mpesa/settings', { method: 'PUT', body: payload, notify: false }),
   adjustMpesaBalance: (accountId) => request(`/api/mpesa/accounts/${accountId}/adjust`, { method: 'POST', notify: false }),
+
+  // ---- connected phones (background SMS sync) ----
+  getDevices: () => request('/api/devices'),
+  registerDevice: (payload) => request('/api/devices', { method: 'POST', body: payload, notify: false }),
+  revokeDevice: (id) => request(`/api/devices/${id}`, { method: 'DELETE', notify: false }),
 
   getSummary: (month) => request(`/api/summary${month ? `?month=${month}` : ''}`),
 }

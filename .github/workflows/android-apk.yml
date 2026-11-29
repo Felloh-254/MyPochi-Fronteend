@@ -1,0 +1,89 @@
+# Builds a debug APK of the MyPochi Android app in the cloud, so nothing
+# (no Android SDK, no JDK) has to be installed locally.
+#
+# Run it from GitHub: Actions → "Android APK" → Run workflow. Download the
+# APK from the run's "Artifacts" section. See ANDROID.md.
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  # Lets a pull request produce a test APK before merging. ("Run workflow"
+  # only appears once this file is on the default branch.)
+  pull_request:
+    paths-ignore: ['**.md']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Set in GitHub → Settings → Secrets and variables → Actions → Variables.
+      VITE_API_URL: ${{ vars.VITE_API_URL }}
+      APP_VERSION_CODE: ${{ github.run_number }}
+      APP_VERSION_NAME: 0.1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check API URL
+        run: |
+          case "$VITE_API_URL" in
+            https://*) echo "API: $VITE_API_URL" ;;
+            *) echo "::error::Set the repository variable VITE_API_URL to your backend's https:// URL"; exit 1 ;;
+          esac
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Build web app
+        run: |
+          npm ci
+          npm run build
+
+      - name: Copy web app into the Android project
+        run: npx cap sync android
+
+      # Optional but recommended: a fixed signing key so each new APK installs
+      # over the previous one instead of requiring an uninstall (which would
+      # delete messages waiting to sync). See ANDROID.md to create it.
+      - name: Restore stable debug key
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        if: ${{ env.DEBUG_KEYSTORE_BASE64 != '' }}
+        run: |
+          echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/debug.keystore"
+          echo "DEBUG_KEYSTORE_PATH=$RUNNER_TEMP/debug.keystore" >> "$GITHUB_ENV"
+
+      - name: Build debug APK
+        working-directory: android
+        env:
+          DEBUG_KEYSTORE_PASSWORD: ${{ secrets.DEBUG_KEYSTORE_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          mv app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/mypochi-${APP_VERSION_NAME}-debug.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mypochi-${{ env.APP_VERSION_NAME }}-debug
+          path: android/app/build/outputs/apk/debug/mypochi-*-debug.apk
+          retention-days: 14

@@ -7,6 +7,8 @@ import { useUiStore } from '../stores/ui'
 import ErrorAlert from '../components/ErrorAlert.vue'
 import { useErrorHandler } from '../utils/useErrorHandler'
 import { formatCurrency } from '../utils/format'
+import { onMounted } from 'vue'
+import { phoneSms, isAndroidApp } from '../native/mpesaSms'
 
 const mpesa = useMpesaStore()
 const accountsStore = useAccountsStore()
@@ -125,6 +127,29 @@ async function adjust(account) {
   } finally {
     adjusting.value = 0
   }
+}
+
+// ---- Android app: messages the server could not read, kept on the phone ----
+const native = isAndroidApp()
+const phoneReview = ref([])
+const phoneStatus = ref(null)
+async function loadPhone() {
+  if (!native) return
+  try {
+    ;[phoneReview.value, phoneStatus.value] = await Promise.all([phoneSms.listReview(), phoneSms.status()])
+  } catch {
+    // plugin unavailable; the page still works with server data
+  }
+}
+onMounted(loadPhone)
+async function retryPhone(id) {
+  await phoneSms.retryReview(id)
+  await loadPhone()
+  setTimeout(() => Promise.allSettled([loadPhone(), mpesa.fetch()]), 4000)
+}
+async function forgetPhone(id) {
+  await phoneSms.deleteReview(id)
+  await loadPhone()
 }
 
 // ---- paste messages (until the Android app sends them automatically) ----
@@ -249,6 +274,30 @@ async function removeRule(r) {
       <span class="chip bad" v-if="summary.unparseable">{{ summary.unparseable }} not recognised</span>
       <span class="chip" v-if="summary.ignored">{{ summary.ignored }} skipped</span>
       <span class="chip ok" v-if="summary.retried">{{ summary.retried }} earlier item(s) saved</span>
+    </div>
+
+    <router-link v-if="native && phoneStatus && !phoneStatus.configured" to="/phone-sync" class="card notice content-enter link-card">
+      <strong>Record M-Pesa automatically</strong>
+      <span class="hint">Connect this phone so new M-Pesa messages are saved without pasting →</span>
+    </router-link>
+    <p v-else-if="native && phoneStatus" class="hint">
+      Phone sync is on · {{ phoneStatus.queued }} waiting to upload ·
+      <router-link to="/phone-sync">settings</router-link>
+    </p>
+
+    <div v-if="phoneReview.length" class="card content-enter">
+      <h3 class="card-title">Not recognised yet (on this phone)</h3>
+      <p class="hint">
+        These M-Pesa messages use a format the app doesn’t know yet. They stay only on this phone.
+        Add them with “+”, try again after an app update, or remove them.
+      </p>
+      <div v-for="m in phoneReview" :key="m.id" class="phone-review">
+        <pre class="raw">{{ m.body }}</pre>
+        <div class="actions">
+          <button class="btn btn-ghost small" @click="forgetPhone(m.id)">Remove</button>
+          <button class="btn btn-ghost small" @click="retryPhone(m.id)">Try again</button>
+        </div>
+      </div>
     </div>
 
     <div v-if="unrecognised.length" class="card content-enter">
@@ -445,6 +494,15 @@ async function removeRule(r) {
   background: var(--rose-soft);
   color: #a3324a;
   border-color: transparent;
+}
+.link-card {
+  flex-direction: column;
+  align-items: flex-start;
+  text-decoration: none;
+  color: inherit;
+}
+.phone-review + .phone-review {
+  margin-top: 10px;
 }
 .raw {
   white-space: pre-wrap;

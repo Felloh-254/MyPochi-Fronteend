@@ -13,18 +13,40 @@ const mpesa = useMpesaStore()
 // Badge count for the inbox; failures are silent (the inbox page reports them).
 onMounted(() => mpesa.fetchPending().catch(() => {}))
 
-const navItems = [
-  { to: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
-  { to: '/accounts', label: 'Accounts', icon: 'wallet' },
-  { to: '/budgets', label: 'Budgets', icon: 'budgets' },
-  { to: '/recurring', label: 'Recurring', icon: 'repeat' },
-  { to: '/goals', label: 'Goals', icon: 'target' },
-  { to: '/transactions', label: 'Transactions', icon: 'transactions' },
-  { to: '/inbox', label: 'M-Pesa inbox', icon: 'inbox', badge: 'mpesaReview' },
-  { to: '/insights', label: 'Insights', icon: 'trending' },
-  { to: '/reports', label: 'Reports', icon: 'fileText' },
-  { to: '/import', label: 'Import', icon: 'upload' },
-  { to: '/settings', label: 'Settings', icon: 'settings' },
+// Grouped by what people come to do, rather than one long flat list.
+const navGroups = [
+  { items: [{ to: '/dashboard', label: 'Dashboard', icon: 'dashboard' }] },
+  {
+    title: 'Money',
+    items: [
+      { to: '/transactions', label: 'Transactions', icon: 'transactions' },
+      { to: '/inbox', label: 'M-Pesa inbox', icon: 'inbox', badge: true },
+      { to: '/accounts', label: 'Accounts', icon: 'wallet' },
+    ],
+  },
+  {
+    title: 'Plan',
+    items: [
+      { to: '/budgets', label: 'Budgets', icon: 'budgets' },
+      { to: '/recurring', label: 'Recurring', icon: 'repeat' },
+      { to: '/goals', label: 'Goals', icon: 'target' },
+    ],
+  },
+  {
+    title: 'Understand',
+    items: [
+      { to: '/insights', label: 'Insights', icon: 'trending' },
+      { to: '/reports', label: 'Reports', icon: 'fileText' },
+    ],
+  },
+  {
+    title: 'Data',
+    items: [
+      { to: '/phone-sync', label: 'Phone sync', icon: 'mobile' },
+      { to: '/import', label: 'Import CSV', icon: 'upload' },
+      { to: '/settings', label: 'Settings', icon: 'settings' },
+    ],
+  },
 ]
 </script>
 
@@ -52,24 +74,27 @@ const navItems = [
         title="Close navigation"
         @click="ui.mobileNavOpen = false"
       >
-        <Icon name="x" size="18" />
+        <Icon name="close" size="18" />
       </button>
     </div>
 
     <nav class="nav">
-      <router-link
-        v-for="item in navItems"
-        :key="item.to"
-        :to="item.to"
-        class="nav-item"
-        :class="{ active: route.path === item.to }"
-        :title="ui.sidebarCollapsed ? item.label : undefined"
-        @click="ui.mobileNavOpen = false"
-      >
-        <Icon :name="item.icon" />
-        <span>{{ item.label }}</span>
-        <span v-if="item.badge && mpesa.reviewCount" class="nav-badge" :aria-label="`${mpesa.reviewCount} to review`">{{ mpesa.reviewCount }}</span>
-      </router-link>
+      <div v-for="(group, gi) in navGroups" :key="gi" class="nav-group">
+        <div v-if="group.title" class="nav-group-title">{{ group.title }}</div>
+        <router-link
+          v-for="item in group.items"
+          :key="item.to"
+          :to="item.to"
+          class="nav-item"
+          :class="{ active: route.path === item.to }"
+          :title="ui.sidebarCollapsed ? item.label : undefined"
+          @click="ui.mobileNavOpen = false"
+        >
+          <Icon :name="item.icon" />
+          <span>{{ item.label }}</span>
+          <span v-if="item.badge && mpesa.reviewCount" class="nav-badge" :aria-label="`${mpesa.reviewCount} to review`">{{ mpesa.reviewCount }}</span>
+        </router-link>
+      </div>
     </nav>
   </aside>
 
@@ -92,7 +117,26 @@ const navItems = [
   line-height: 18px;
   text-align: center;
 }
-.sidebar.collapsed .nav-badge {
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav-group + .nav-group {
+  margin-top: 10px;
+}
+.nav-group-title {
+  padding: 6px 12px 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6f6f9a;
+}
+.sidebar.collapsed .nav-group-title {
+  display: none;
+}
+.sidebar.collapsed .nav-item .nav-badge {
   position: absolute;
   top: 4px;
   right: 6px;

@@ -111,6 +111,12 @@ const routes = [
     meta: { title: 'M-Pesa inbox', requiresAuth: true, loadData: 'inbox' },
   },
   {
+    path: '/phone-sync',
+    name: 'phone-sync',
+    component: () => import('../views/PhoneSyncView.vue'),
+    meta: { title: 'Phone sync', requiresAuth: true },
+  },
+  {
     path: '/import',
     name: 'import',
     component: () => import('../views/ImportView.vue'),

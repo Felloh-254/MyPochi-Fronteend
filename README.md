@@ -63,6 +63,10 @@ When a data request fails, the affected store is cleared and the error is
 shown; the app does not switch to dummy data. Login and registration also
 require the API.
 
+## Android app
+
+The same app runs on Android through Capacitor, with a native plugin that records M-Pesa SMS automatically. The APK is built in GitHub Actions, so no Android SDK is needed locally. See **[ANDROID.md](./ANDROID.md)** for setup, installing on your phone, and Play Store notes.
+
 ## Build
 
 ```bash
@@ -94,6 +98,7 @@ POST       /api/mpesa/messages        { account_id?, messages: [{ sender, body, 
 GET        /api/mpesa/pending         POST /api/mpesa/pending/:id/approve   DELETE /api/mpesa/pending/:id
 GET/POST   /api/mpesa/rules           DELETE /api/mpesa/rules/:id
 GET/PUT    /api/mpesa/settings        POST /api/mpesa/accounts/:id/adjust
+GET/POST   /api/devices               DELETE /api/devices/:id      (connected phones)
 ```
 
 M-Pesa transactions are keyed as `mpesa:<RECEIPT CODE>` (see `mpesaIdempotencyKey` in
