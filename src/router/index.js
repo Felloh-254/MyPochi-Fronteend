@@ -10,7 +10,9 @@ import { useUiStore } from '../stores/ui'
 
 const routeLoaders = {
   accounts: () => Promise.all([useAccountsStore().fetch(), useTransactionsStore().fetch()]),
-  budgets: () => Promise.all([useBudgetsStore().fetch(), useBudgetsStore().fetchHistory(6)]),
+  // The budgeted-vs-spent chart reads summary.monthly_data; there is no
+  // separate budgets history endpoint.
+  budgets: () => Promise.all([useBudgetsStore().fetch(), useSummaryStore().fetch()]),
   dashboard: () => Promise.all([
     useBudgetsStore().fetch(),
     useTransactionsStore().fetch(),

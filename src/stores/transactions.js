@@ -100,20 +100,24 @@ export const useTransactionsStore = defineStore('transactions', {
       }
     },
 
-    async create(payload) {
+    // options.idempotencyKey: pass a stable key (e.g. `mpesa:<CODE>`) so the
+    //   same real-world transaction is never recorded twice. Defaults to a
+    //   random key, which only protects against double-submits.
+    // options.notify: false skips the per-write success toast.
+    // options.refreshAccounts: false lets bulk callers refresh once at the end.
+    async create(payload, { idempotencyKey = crypto.randomUUID(), notify = true, refreshAccounts = true } = {}) {
       this.loading = true
       this.error = null
       try {
         const { type, ...rest } = payload
-        const idempotencyKey = crypto.randomUUID()
 
         let created
         if (type === 'income') {
-          created = await api.createIncome({ ...rest, idempotency_key: idempotencyKey })
+          created = await api.createIncome({ ...rest, idempotency_key: idempotencyKey, notify })
         } else if (type === 'expense') {
-          created = await api.createExpense({ ...rest, idempotency_key: idempotencyKey })
+          created = await api.createExpense({ ...rest, idempotency_key: idempotencyKey, notify })
         } else if (type === 'transfer') {
-          created = await api.createTransfer({ ...rest, idempotency_key: idempotencyKey })
+          created = await api.createTransfer({ ...rest, idempotency_key: idempotencyKey, notify })
         } else {
           throw new ApiError('Unknown transaction type', 400)
         }
@@ -137,7 +141,7 @@ export const useTransactionsStore = defineStore('transactions', {
 
         this.items.unshift(enriched)
 
-        await this._refreshAccounts()   // <-- auto-refetch balances
+        if (refreshAccounts) await this._refreshAccounts()   // <-- auto-refetch balances
         return enriched
       } catch (e) {
         this.error = e.message

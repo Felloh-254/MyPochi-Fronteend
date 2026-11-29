@@ -68,30 +68,31 @@ npm run build     # outputs to dist/
 npm run preview    # serve the production build locally
 ```
 
-## Backend routes this frontend expects
+## Backend routes this frontend uses
 
-Beyond the original auth/budgets/transactions/summary routes, these views
-assume the backend exposes:
-
-```
-POST       /api/auth/google   { credential }
-```
+All routes live in `src/services/api.js`, which mirrors the backend router.
 
 ```
-GET/POST   /api/accounts
-PUT/DELETE /api/accounts/:id
+POST       /api/auth/register | /api/auth/login | /api/auth/google { credential }
+GET        /api/me
 
-GET        /api/budgets?period=YYYY-MM-01
-GET        /api/budgets/history?months=6
-POST       /api/budgets/copy   { from_period, to_period }
-
-GET/POST   /api/recurring
-PUT/DELETE /api/recurring/:id
-
-GET/POST   /api/goals
-PUT/DELETE /api/goals/:id
+GET/POST   /api/accounts           PUT/DELETE /api/accounts/:id
+GET        /api/budgets?month=YYYY-MM
+POST       /api/budgets            PUT/DELETE /api/budgets/:id
+POST       /api/budgets/copy       { month }
+GET        /api/transactions?limit=…
+POST       /api/transactions/income | /expense | /transfer   (Idempotency-Key header)
+DELETE     /api/transactions/:id
+GET/POST   /api/recurring          PUT/DELETE /api/recurring/:id
+POST       /api/recurring/:id/pause | /api/recurring/:id/resume | /api/recurring/run
+GET/POST   /api/goals              PUT/DELETE /api/goals/:id
 POST       /api/goals/:id/contribute   { amount }
+GET        /api/summary?month=YYYY-MM
 ```
+
+M-Pesa transactions are keyed as `mpesa:<RECEIPT CODE>` (see `mpesaIdempotencyKey` in
+`src/utils/csvImport.js`), so CSV imports, SMS capture and Daraja callbacks never record
+the same transaction twice. `VITE_GOOGLE_CLIENT_ID` must match the backend's `GOOGLE_CLIENT_ID`.
 
 Transactions now also accept an `account_id` field. The quick-entry modal asks only for the transaction type, amount, account, date, and—when relevant—an optional fee (or source/destination accounts for transfers). Description and notes remain optional under **Add a note or details**. The API supplies safe defaults when optional fields are omitted.
 

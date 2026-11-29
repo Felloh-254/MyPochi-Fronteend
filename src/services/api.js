@@ -8,7 +8,9 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, { method = 'GET', body, auth = true, idempotencyKey } = {}) {
+// `notify: false` suppresses the global success toast, e.g. for bulk imports
+// that report one summary instead of a toast per row.
+async function request(path, { method = 'GET', body, auth = true, idempotencyKey, notify = true } = {}) {
   const headers = { 'Content-Type': 'application/json' }
   if (auth) {
     const token = localStorage.getItem('mypochi_token')
@@ -47,7 +49,7 @@ async function request(path, { method = 'GET', body, auth = true, idempotencyKey
 
     throw new ApiError(data.error || `Request failed (${res.status})`, res.status)
   }
-  if (method !== "GET" && !path.startsWith("/api/auth/")) {
+  if (notify && method !== "GET" && !path.startsWith("/api/auth/")) {
     const segment = path.split("?")[0].split("/").filter(Boolean).at(1)
     const labels = { transactions: "Transaction", accounts: "Account", budgets: "Budget", goals: "Goal", recurring: "Recurring transaction" }
     const label = labels[segment] || "Activity"
@@ -91,7 +93,6 @@ export const api = {
   deleteBudget: (id) => request(`/api/budgets/${id}`, {
     method: 'DELETE'
   }),
-  // getBudgetHistory: (months = 6) => request(`/api/budgets/history?months=${months}`),
   copyBudgets: (month) => request('/api/budgets/copy', {
     method: 'POST',
     body: { month }
@@ -111,20 +112,23 @@ export const api = {
   }),
 
   getTransactions: (query = '') => request(`/api/transactions${query}`),
-  createIncome: ({ idempotency_key, ...body } = {}) => request('/api/transactions/income', {
+  createIncome: ({ idempotency_key, notify, ...body } = {}) => request('/api/transactions/income', {
     method: 'POST',
     body,
     idempotencyKey: idempotency_key,
+    notify,
   }),
-  createExpense: ({ idempotency_key, ...body } = {}) => request('/api/transactions/expense', {
+  createExpense: ({ idempotency_key, notify, ...body } = {}) => request('/api/transactions/expense', {
     method: 'POST',
     body,
     idempotencyKey: idempotency_key,
+    notify,
   }),
-  createTransfer: ({ idempotency_key, ...body } = {}) => request('/api/transactions/transfer', {
+  createTransfer: ({ idempotency_key, notify, ...body } = {}) => request('/api/transactions/transfer', {
     method: 'POST',
     body,
     idempotencyKey: idempotency_key,
+    notify,
   }),
   deleteTransaction: (id) => request(`/api/transactions/${id}`, {
     method: 'DELETE'
@@ -142,6 +146,9 @@ export const api = {
   deleteRecurring: (id) => request(`/api/recurring/${id}`, {
     method: 'DELETE'
   }),
+  pauseRecurring: (id) => request(`/api/recurring/${id}/pause`, { method: 'POST' }),
+  resumeRecurring: (id) => request(`/api/recurring/${id}/resume`, { method: 'POST' }),
+  runRecurring: () => request('/api/recurring/run', { method: 'POST' }),
 
   getGoals: () => request('/api/goals'),
   createGoal: (payload) => request('/api/goals', {
@@ -160,5 +167,5 @@ export const api = {
     body: payload
   }),
 
-  getSummary: () => request('/api/summary'),
+  getSummary: (month) => request(`/api/summary${month ? `?month=${month}` : ''}`),
 }
