@@ -7,6 +7,7 @@ import AppSidebar from './components/AppSidebar.vue'
 import AppTopbar from './components/AppTopbar.vue'
 import AddTransactionModal from './components/AddTransactionModal.vue'
 import BottomNav from './components/BottomNav.vue'
+import GetAppBanner from './components/GetAppBanner.vue'
 import { isAndroidApp, phoneSms } from './native/mpesaSms'
 import ErrorAlert from './components/ErrorAlert.vue'
 import './styles/animations.css'
@@ -61,6 +62,7 @@ onBeforeUnmount(() => {
     <AppSidebar />
     <div class="main">
       <AppTopbar class="no-print" />
+      <GetAppBanner />
       <ErrorAlert
         v-if="ui.routeDataError"
         class="route-error no-print"

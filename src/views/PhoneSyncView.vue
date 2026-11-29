@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api, API_BASE_URL } from '../services/api'
 import { phoneSms, isAndroidApp } from '../native/mpesaSms'
+import { APK_URL } from '../utils/androidApp'
 import { useAccountsStore } from '../stores/accounts'
 import { useUiStore } from '../stores/ui'
 import ErrorAlert from '../components/ErrorAlert.vue'
@@ -177,8 +178,13 @@ function accountName(id) {
     <section v-if="!native" class="card content-enter">
       <h3>Use the Android app for this</h3>
       <p class="hint">
-        Browsers can’t read SMS. Install the MyPochi Android app (APK) on your phone and open this page there.
+        Browsers can’t read SMS. Install the MyPochi Android app on your phone and open this page there.
         Until then you can paste messages in the <router-link to="/inbox">M-Pesa inbox</router-link>.
+      </p>
+      <a class="btn btn-primary download" :href="APK_URL" download>Download the Android app (APK)</a>
+      <p class="hint">
+        Not on your phone? Open <strong>Phone sync</strong> on the phone and tap the button there.
+        Android will warn that the app is from an unknown source; choose to install anyway.
       </p>
     </section>
 
@@ -205,6 +211,10 @@ function accountName(id) {
           <div>
             <h4>Allow SMS access</h4>
             <p class="hint">Android will ask to let MyPochi “send and view SMS messages”. MyPochi never sends SMS; Android groups the permissions under that name.</p>
+            <p class="hint">
+              If Android says <strong>“Restricted setting”</strong>: open Settings → Apps → MyPochi, tap ⋮ (top right) →
+              <strong>Allow restricted settings</strong>, then come back and tap the button again.
+            </p>
             <button v-if="permission !== 'granted'" class="btn btn-primary" :disabled="busy === 'permission'" @click="allow">
               {{ busy === 'permission' ? 'Waiting…' : 'Allow SMS access' }}
             </button>
@@ -325,6 +335,11 @@ h4 {
   font-size: 12.5px;
   color: var(--text-soft);
   margin: 4px 0 8px;
+}
+.download {
+  display: inline-block;
+  margin: 4px 0;
+  text-decoration: none;
 }
 .hint a,
 .ok a {

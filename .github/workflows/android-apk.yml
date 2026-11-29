@@ -16,7 +16,7 @@ on:
     paths-ignore: ['**.md']
 
 permissions:
-  contents: read
+  contents: write # publish the APK to the "android-latest" release
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -31,6 +31,7 @@ jobs:
       VITE_API_URL: ${{ vars.VITE_API_URL }}
       APP_VERSION_CODE: ${{ github.run_number }}
       APP_VERSION_NAME: 0.1.${{ github.run_number }}
+      VITE_APP_VERSION: 0.1.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
 
@@ -90,3 +91,19 @@ jobs:
           name: mypochi-${{ env.APP_VERSION_NAME }}-debug
           path: android/app/build/outputs/apk/debug/mypochi-*-debug.apk
           retention-days: 14
+
+      # Builds from main (or run by hand) replace the APK behind the app's
+      # "Download the Android app" link:
+      # https://github.com/<owner>/<repo>/releases/download/android-latest/mypochi.apk
+      - name: Publish to the android-latest release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/mypochi-*-debug.apk mypochi.apk
+          notes="MyPochi for Android ${APP_VERSION_NAME}, built $(date -u +%F) from ${GITHUB_SHA::7}. Install over the previous version; see ANDROID.md."
+          if ! gh release view android-latest >/dev/null 2>&1; then
+            gh release create android-latest --title "MyPochi Android app" --notes "$notes" --target "$GITHUB_SHA"
+          fi
+          gh release upload android-latest mypochi.apk --clobber
+          gh release edit android-latest --notes "$notes"

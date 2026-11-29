@@ -2,6 +2,10 @@
 import { useAuthStore } from '../stores/auth'
 import { useBudgetsStore } from '../stores/budgets'
 import { useRouter } from 'vue-router'
+import { APK_URL, APP_VERSION } from '../utils/androidApp'
+import { isAndroidApp } from '../native/mpesaSms'
+
+const inApp = isAndroidApp()
 
 const auth = useAuthStore()
 const budgetsStore = useBudgetsStore()
@@ -39,11 +43,32 @@ function signOut() {
       <div class="settings-row"><span class="label">Connected budgets</span><span>{{ budgetsStore.items.length }}</span></div>
     </div>
 
+    <div class="card content-enter content-enter--delay-1">
+      <div class="settings-row">
+        <span class="label">Android app</span>
+        <span v-if="inApp">Version {{ APP_VERSION || 'dev' }}</span>
+        <span v-else>Records M-Pesa automatically</span>
+      </div>
+      <div class="settings-row">
+        <span class="label">{{ inApp ? 'Get the newest version' : 'Install on your phone' }}</span>
+        <a class="btn btn-primary app-link" :href="APK_URL" target="_blank" rel="noopener" download>Download APK</a>
+      </div>
+      <div class="settings-row">
+        <span class="label">Phone sync</span>
+        <router-link to="/phone-sync">Set up</router-link>
+      </div>
+    </div>
+
     <button class="btn btn-ghost content-enter content-enter--delay-2" style="align-self: flex-start" @click="signOut">Sign out</button>
   </div>
 </template>
 
 <style scoped>
+.app-link {
+  text-decoration: none;
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
 .view {
   display: flex;
   flex-direction: column;
