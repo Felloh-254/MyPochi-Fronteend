@@ -187,5 +187,23 @@ export const api = {
   registerDevice: (payload) => request('/api/devices', { method: 'POST', body: payload, notify: false }),
   revokeDevice: (id) => request(`/api/devices/${id}`, { method: 'DELETE', notify: false }),
 
+  // ---- fundraisers (harambee) ----
+  getFundraisers: () => request('/api/fundraisers'),
+  getFundraiser: (id) => request(`/api/fundraisers/${id}`),
+  createFundraiser: (payload) => request('/api/fundraisers', { method: 'POST', body: payload, notify: false }),
+  updateFundraiser: (id, payload) => request(`/api/fundraisers/${id}`, { method: 'PUT', body: payload, notify: false }),
+  deleteFundraiser: (id) => request(`/api/fundraisers/${id}`, { method: 'DELETE', notify: false }),
+  addFundMember: (id, payload) => request(`/api/fundraisers/${id}/members`, { method: 'POST', body: payload, notify: false }),
+  removeFundMember: (id, userId) => request(`/api/fundraisers/${id}/members/${userId}`, { method: 'DELETE', notify: false }),
+  addPledge: (id, payload) => request(`/api/fundraisers/${id}/pledges`, { method: 'POST', body: payload, notify: false }),
+  updatePledge: (id, pid, payload) => request(`/api/fundraisers/${id}/pledges/${pid}`, { method: 'PUT', body: payload, notify: false }),
+  deletePledge: (id, pid) => request(`/api/fundraisers/${id}/pledges/${pid}`, { method: 'DELETE', notify: false }),
+  addContribution: (id, payload) => request(`/api/fundraisers/${id}/contributions`, { method: 'POST', body: payload, notify: false }),
+  deleteContribution: (id, cid) => request(`/api/fundraisers/${id}/contributions/${cid}`, { method: 'DELETE', notify: false }),
+  matchContribution: (id, cid, pledgeId) => request(`/api/fundraisers/${id}/contributions/${cid}/match`, { method: 'POST', body: { pledge_id: pledgeId || 0 }, notify: false }),
+  addFundExpense: (id, payload) => request(`/api/fundraisers/${id}/expenses`, { method: 'POST', body: payload, notify: false }),
+  deleteFundExpense: (id, eid) => request(`/api/fundraisers/${id}/expenses/${eid}`, { method: 'DELETE', notify: false }),
+  moveToFundraiser: (id, transactionId) => request(`/api/fundraisers/${id}/move-transaction`, { method: 'POST', body: { transaction_id: transactionId }, notify: false }),
+
   getSummary: (month) => request(`/api/summary${month ? `?month=${month}` : ''}`),
 }

@@ -36,7 +36,9 @@ export const useAccountsStore = defineStore('accounts', {
     driftFor: (state) => (accountId) => {
       const a = (Array.isArray(state.items) ? state.items : []).find((x) => x.id === accountId)
       if (!a || a.reported_balance == null) return null
-      return Math.round(((a.balance || 0) - a.reported_balance) * 100) / 100
+      // held_balance: fundraiser money sitting in this account (it is part
+      // of what the SMS reports, but kept out of your own balance).
+      return Math.round(((a.balance || 0) + (a.held_balance || 0) - a.reported_balance) * 100) / 100
     },
 
     mpesaAccounts: (state) => (Array.isArray(state.items) ? state.items : []).filter((a) => a.provider === 'mpesa'),
