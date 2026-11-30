@@ -73,6 +73,9 @@ const balanceSize = computed(() => {
       <div class="account-balance mono" :class="[balanceSize, { negative: balance < 0 && !isLoan }]">
         {{ showBalance ? formatCurrency(isLoan ? Math.abs(balance) : balance) : '******' }}
       </div>
+      <span v-if="account.held_balance > 0 && showBalance" class="held-note">
+        + {{ formatCurrency(account.held_balance) }} held for fundraisers
+      </span>
       <router-link
         v-if="driftLabel"
         to="/inbox"
@@ -87,6 +90,10 @@ const balanceSize = computed(() => {
 </template>
 
 <style scoped>
+.held-note {
+  font-size: 11px;
+  opacity: 0.85;
+}
 .drift-badge {
   align-self: flex-start;
   margin-top: 6px;

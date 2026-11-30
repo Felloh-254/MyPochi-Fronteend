@@ -9,6 +9,7 @@ import { useErrorHandler } from '../utils/useErrorHandler'
 import { formatCurrency } from '../utils/format'
 import { onMounted } from 'vue'
 import { phoneSms, isAndroidApp } from '../native/mpesaSms'
+import { api } from '../services/api'
 
 const mpesa = useMpesaStore()
 const accountsStore = useAccountsStore()
@@ -66,6 +67,7 @@ watch(
         title: p.suggestion?.title || p.message?.counterparty || '',
         category: p.suggestion?.category || '',
         transfer_account_id: 0,
+        fundraiser_id: 0,
         remember: true,
         expanded: false,
         busy: false,
@@ -90,17 +92,29 @@ function otherAccounts(p) {
   return accountsStore.items.filter((a) => a.id !== p.account_id)
 }
 
+// Fundraisers you organise: an M-Pesa item can be recorded there instead
+// (money in -> contribution, money out -> expense).
+const myFundraisers = ref([])
+onMounted(async () => {
+  try {
+    myFundraisers.value = (await api.getFundraisers()).filter((f) => f.role === 'organizer' && f.status === 'active')
+  } catch {
+    // optional feature; the inbox works without it
+  }
+})
+
 async function approve(p) {
   const d = drafts[p.id]
   d.busy = true
   try {
     await mpesa.approve(p.id, {
       title: d.title,
-      category: d.transfer_account_id ? '' : d.category,
-      transfer_account_id: d.transfer_account_id || 0,
-      remember: d.remember && Boolean(p.message?.counterparty),
+      category: d.transfer_account_id || d.fundraiser_id ? '' : d.category,
+      transfer_account_id: d.fundraiser_id ? 0 : d.transfer_account_id || 0,
+      fundraiser_id: d.fundraiser_id || 0,
+      remember: !d.fundraiser_id && d.remember && Boolean(p.message?.counterparty),
     })
-    ui.showToast('Saved')
+    ui.showToast(d.fundraiser_id ? 'Recorded in the fundraiser' : 'Saved')
   } catch (e) {
     addError(e.message || 'Could not save this transaction.')
   } finally {
@@ -334,7 +348,11 @@ async function removeRule(r) {
         <p v-if="p.detail && p.detail !== GENERIC_REASON" class="hint">{{ p.detail }}</p>
 
         <div v-if="drafts[p.id]" class="review-form">
-          <div v-if="!drafts[p.id].transfer_account_id" class="chips" role="group" :aria-label="`Category for ${p.message.counterparty || p.code}`">
+          <p v-if="drafts[p.id].fundraiser_id" class="hint">
+            Will be recorded as a {{ isInflow(p) ? 'contribution to' : 'payment from' }}
+            {{ myFundraisers.find((f) => f.id === drafts[p.id].fundraiser_id)?.title }}.
+          </p>
+          <div v-else-if="!drafts[p.id].transfer_account_id" class="chips" role="group" :aria-label="`Category for ${p.message.counterparty || p.code}`">
             <button
               v-for="c in categoryChoices(p)"
               :key="c"
@@ -355,7 +373,16 @@ async function removeRule(r) {
               <label :for="`cat-${p.id}`">Other category</label>
               <input :id="`cat-${p.id}`" v-model="drafts[p.id].category" placeholder="Type any category" />
             </div>
-            <div class="field">
+            <div v-if="myFundraisers.length" class="field">
+              <label :for="`fund-${p.id}`">Belongs to a fundraiser?</label>
+              <select :id="`fund-${p.id}`" v-model.number="drafts[p.id].fundraiser_id">
+                <option :value="0">No</option>
+                <option v-for="f in myFundraisers" :key="f.id" :value="f.id">
+                  {{ isInflow(p) ? 'Contribution to' : 'Spent for' }} {{ f.title }}
+                </option>
+              </select>
+            </div>
+            <div v-if="!drafts[p.id].fundraiser_id" class="field">
               <label :for="`transfer-${p.id}`">Money moved between my own accounts?</label>
               <select :id="`transfer-${p.id}`" v-model.number="drafts[p.id].transfer_account_id">
                 <option :value="0">No, it’s {{ isInflow(p) ? 'income' : 'spending' }}</option>
@@ -367,7 +394,7 @@ async function removeRule(r) {
           </div>
 
           <div class="actions">
-            <label v-if="p.message.counterparty" class="remember" :title="`Always do this for ${p.message.counterparty}${p.message.account_ref ? ` (${p.message.account_ref})` : ''}`">
+            <label v-if="p.message.counterparty && !drafts[p.id].fundraiser_id" class="remember" :title="`Always do this for ${p.message.counterparty}${p.message.account_ref ? ` (${p.message.account_ref})` : ''}`">
               <input v-model="drafts[p.id].remember" type="checkbox" />
               Remember
             </label>

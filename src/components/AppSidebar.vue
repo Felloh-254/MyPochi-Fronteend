@@ -33,6 +33,10 @@ const navGroups = [
     ],
   },
   {
+    title: 'Community',
+    items: [{ to: '/fundraisers', label: 'Fundraisers', icon: 'users' }],
+  },
+  {
     title: 'Understand',
     items: [
       { to: '/insights', label: 'Insights', icon: 'trending' },
@@ -86,7 +90,7 @@ const navGroups = [
           :key="item.to"
           :to="item.to"
           class="nav-item"
-          :class="{ active: route.path === item.to }"
+          :class="{ active: route.path === item.to || route.path.startsWith(item.to + '/') }"
           :title="ui.sidebarCollapsed ? item.label : undefined"
           @click="ui.mobileNavOpen = false"
         >

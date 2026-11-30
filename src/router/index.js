@@ -111,6 +111,18 @@ const routes = [
     meta: { title: 'M-Pesa inbox', requiresAuth: true, loadData: 'inbox' },
   },
   {
+    path: '/fundraisers',
+    name: 'fundraisers',
+    component: () => import('../views/FundraisersView.vue'),
+    meta: { title: 'Fundraisers', requiresAuth: true },
+  },
+  {
+    path: '/fundraisers/:id(\\d+)',
+    name: 'fundraiser',
+    component: () => import('../views/FundraiserView.vue'),
+    meta: { title: 'Fundraiser', requiresAuth: true },
+  },
+  {
     path: '/phone-sync',
     name: 'phone-sync',
     component: () => import('../views/PhoneSyncView.vue'),

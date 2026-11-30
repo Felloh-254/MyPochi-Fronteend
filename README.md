@@ -26,6 +26,7 @@ backend project). Currency is KES throughout.
 - **Notifications** — budget-limit, upcoming-bill, and goal-deadline alerts, derived from the same stores (bell icon in the topbar)
 - **M-Pesa inbox** — M-Pesa messages (pasted here for now; sent automatically by the Android app later) are recorded by the backend. Unclear ones wait for a one-tap category, and "Remember" teaches the app a payee. Accounts show whether their balance matches the latest M-Pesa SMS, with a one-tap fix.
 - **Loans** — Fuliza and lenders such as Tala, Branch and Hustler Fund are loan accounts showing what you owe. Borrowing is not counted as income.
+- **Fundraisers (harambee)** — create a fundraiser, add pledges, record contributions (cash, bank or M-Pesa) and expenses with receipt links, and see who has paid in full, partly or not at all. Payments from pledgers' phones are recorded automatically by phone sync, and personal M-Pesa transactions can be moved in. Treasurers can help record. Fundraiser money never shows up in your personal totals.
 - **Import** — upload a CSV; auto-detects a generic format or an M-Pesa statement export, lets you review/edit rows before bulk-importing
 
 ## Project layout
@@ -99,6 +100,9 @@ GET        /api/mpesa/pending         POST /api/mpesa/pending/:id/approve   DELE
 GET/POST   /api/mpesa/rules           DELETE /api/mpesa/rules/:id
 GET/PUT    /api/mpesa/settings        POST /api/mpesa/accounts/:id/adjust
 GET/POST   /api/devices               DELETE /api/devices/:id      (connected phones)
+GET/POST   /api/fundraisers           GET/PUT/DELETE /api/fundraisers/:id
+POST       /api/fundraisers/:id/{members,pledges,contributions,expenses,move-transaction}
+PUT/DELETE /api/fundraisers/:id/pledges/:pid   DELETE …/contributions/:cid   POST …/contributions/:cid/match
 ```
 
 M-Pesa transactions are keyed as `mpesa:<RECEIPT CODE>` (see `mpesaIdempotencyKey` in
