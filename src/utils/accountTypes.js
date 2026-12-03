@@ -8,6 +8,8 @@ export const ACCOUNT_TYPES = [
 
 // Mirrors KnownLenders in the backend (internal/mpesa/lenders.go). M-Pesa
 // messages from these lenders are recorded as borrowing/repayment, not income.
+// Fuliza is listed so existing Fuliza records get a label, but it is never
+// offered as a new account: it lives inside an M-Pesa line.
 export const LENDERS = [
   { value: 'fuliza', label: 'Fuliza' },
   { value: 'mshwari_loan', label: 'M-Shwari Loan' },

@@ -22,11 +22,22 @@ export const useMpesaStore = defineStore('mpesa', {
     rules: [],
     settings: { review_all: false },
     lastResult: null,
+    // The statement import being followed: a job from the server
+    // ({ id, status, processed, total, posted, ... }). Kept after it
+    // finishes so the summary stays visible until dismissed.
+    importJob: null,
     loading: false,
     error: null,
   }),
 
   getters: {
+    importActive: (state) => ['queued', 'running'].includes(state.importJob?.status),
+    importPercent: (state) => {
+      const job = state.importJob
+      if (!job?.total) return 0
+      return Math.min(100, Math.round((job.processed / job.total) * 100))
+    },
+
     reviewCount: (state) => state.pending.filter((p) => p.reason === 'review').length,
     waitingCount: (state) => state.pending.filter((p) => p.reason === 'waiting').length,
 
@@ -79,6 +90,79 @@ export const useMpesaStore = defineStore('mpesa', {
       this.lastResult = result
       await this._afterChange()
       return result
+    },
+
+    // Uploads the PDF; the server reads it straight away (bad PIN or file
+    // fails here) and imports the rows in the background.
+    async importStatement(file, pin, accountId) {
+      this.error = null
+      const job = await api.importMpesaStatement(file, pin, accountId)
+      this._followImport(job)
+      return job
+    },
+
+    // After a reload or sign-in, pick up an import still running on the
+    // server so its progress shows again.
+    async resumeImport() {
+      if (this.importActive) return
+      try {
+        const res = await api.getMpesaImports()
+        const active = (res?.imports || []).find((j) => ['queued', 'running'].includes(j.status))
+        if (active) this._followImport(active)
+      } catch {
+        // not critical: the import keeps running on the server either way
+      }
+    },
+
+    dismissImport() {
+      if (this.importActive) return
+      this.importJob = null
+    },
+
+    // Stops polling, e.g. on sign-out. The server-side import is unaffected.
+    stopImportPolling() {
+      clearTimeout(this._importTimer)
+      this._importTimer = null
+    },
+
+    _followImport(job) {
+      this.stopImportPolling()
+      this.importJob = job
+      if (this.importActive) this._scheduleImportPoll()
+    },
+
+    _scheduleImportPoll() {
+      // Poll less often while the tab is hidden.
+      const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden'
+      this._importTimer = setTimeout(() => this._pollImport(), hidden ? 15000 : 3000)
+    },
+
+    async _pollImport() {
+      const id = this.importJob?.id
+      if (!id) return
+      let job
+      try {
+        job = await api.getMpesaImport(id)
+      } catch (e) {
+        if (e.status === 401 || e.status === 403 || e.status === 404) {
+          this.importJob = null
+          return
+        }
+        this._scheduleImportPoll() // network blip: try again
+        return
+      }
+      if (this.importJob?.id !== id) return // replaced meanwhile
+      this.importJob = job
+      if (this.importActive) {
+        this._scheduleImportPoll()
+        return
+      }
+      this._importTimer = null
+      await this._afterChange()
+      const { useUiStore } = await import('./ui')
+      useUiStore().showToast(
+        job.status === 'done' ? 'M-Pesa statement import finished' : 'M-Pesa statement import failed',
+      )
     },
 
     async approve(id, payload) {

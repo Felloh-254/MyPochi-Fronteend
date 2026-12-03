@@ -1,12 +1,13 @@
-import Papa from 'papaparse'
+// Mappers for M-Pesa statement exports (Safaricom's CSV/Excel "Statement",
+// columns Receipt No., Completion Time, Details, Paid In, Withdrawn) and
+// generic CSV files. Bank statements are in bankStatement.js.
 
-// M-Pesa statement exports use these column names (Safaricom's standard
-// "Statement" CSV/Excel export). We detect it by header match and map it
-// into the same shape as a generic import row.
-const MPESA_HEADERS = ['Receipt No.', 'Completion Time', 'Details', 'Paid In', 'Withdrawn']
-
-function looksLikeMpesa(fields) {
-  return MPESA_HEADERS.every((h) => fields.includes(h))
+// "0797890877" / "+254797890877" / "254797890877" -> "254797890877".
+export function msisdn(value) {
+  const digits = String(value || '').replace(/\D/g, '')
+  if (/^0[17]\d{8}$/.test(digits)) return '254' + digits.slice(1)
+  if (/^254[17]\d{8}$/.test(digits)) return digits
+  return null
 }
 
 function parseAmount(value) {
@@ -21,16 +22,20 @@ export function mpesaIdempotencyKey(code) {
   return c ? `mpesa:${c}` : null
 }
 
-// Returns { rows: [{ title, amount, transaction_cost, type, category, date, note, code, include }],
-//           format: 'mpesa' | 'generic' }
-export function parseTransactionsCsv(fileText) {
-  const parsed = Papa.parse(fileText, { header: true, skipEmptyLines: true })
-  const fields = parsed.meta.fields || []
+// M-Pesa statement export rows (objects keyed by the export's headers),
+// oldest first, with each "... Charge" row folded into its payment.
+export function mpesaRowsFromRecords(records) {
+  return mergeMpesaCharges(records.map(mapMpesaRow).filter(Boolean))
+}
 
-  if (looksLikeMpesa(fields)) {
-    return { format: 'mpesa', rows: mergeMpesaCharges(parsed.data.map(mapMpesaRow).filter(Boolean)) }
-  }
-  return { format: 'generic', rows: parsed.data.map(mapGenericRow).filter(Boolean) }
+// Generic CSV rows: title, amount, type, category, date, note.
+export function genericRowsFromRecords(records) {
+  return records.map(mapGenericRow).filter(Boolean)
+}
+
+export function looksLikeGeneric(headers) {
+  const set = new Set(headers.map((h) => String(h).trim().toLowerCase()))
+  return ['title', 'description', 'name'].some((h) => set.has(h)) && ['amount', 'value'].some((h) => set.has(h))
 }
 
 function mapMpesaRow(row) {

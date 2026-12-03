@@ -44,6 +44,15 @@ const balanceSize = computed(() => {
         <span class="account-name">{{ account.name }}</span>
       </div>
       <div class="card-actions">
+        <router-link
+          v-if="!isLoan"
+          class="icon-btn"
+          :to="{ path: '/import', query: { account: account.id } }"
+          aria-label="Import statement"
+          title="Import statement"
+        >
+          <Icon name="upload" size="15" />
+        </router-link>
         <button class="icon-btn" @click="emit('edit', account)" aria-label="Edit account" title="Edit account">
           <Icon name="edit" size="15" />
         </button>
@@ -73,6 +82,9 @@ const balanceSize = computed(() => {
       <div class="account-balance mono" :class="[balanceSize, { negative: balance < 0 && !isLoan }]">
         {{ showBalance ? formatCurrency(isLoan ? Math.abs(balance) : balance) : '******' }}
       </div>
+      <span v-if="account.fuliza_outstanding > 0 && showBalance" class="held-note">
+        Fuliza owed on this line: {{ formatCurrency(account.fuliza_outstanding) }}
+      </span>
       <span v-if="account.held_balance > 0 && showBalance" class="held-note">
         + {{ formatCurrency(account.held_balance) }} held for fundraisers
       </span>

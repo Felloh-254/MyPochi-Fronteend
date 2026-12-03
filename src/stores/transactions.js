@@ -140,7 +140,19 @@ export const useTransactionsStore = defineStore('transactions', {
         const { type, ...rest } = payload
 
         let created
-        if (type === 'income') {
+        if (payload.movement === 'in' || payload.movement === 'out') {
+          created = await api.createAccountMovement({
+            title: rest.title,
+            amount: rest.amount,
+            account_id: rest.account_id,
+            direction: payload.movement,
+            date: rest.date,
+            note: rest.note,
+            source: rest.source,
+            idempotency_key: idempotencyKey,
+            notify,
+          })
+        } else if (type === 'income') {
           created = await api.createIncome({ ...rest, idempotency_key: idempotencyKey, notify })
         } else if (type === 'expense') {
           created = await api.createExpense({ ...rest, idempotency_key: idempotencyKey, notify })
