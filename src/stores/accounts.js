@@ -23,13 +23,14 @@ export const useAccountsStore = defineStore('accounts', {
     // Net worth: loan balances are negative, so they reduce the total.
     totalBalance() {
       const items = Array.isArray(this.items) ? this.items : []
-      return items.reduce((sum, a) => sum + this.balanceFor(a.id), 0)
+      return items.reduce((sum, a) => sum + this.balanceFor(a.id) - Number(a.fuliza_outstanding || 0), 0)
     },
 
     // Total currently owed across loan accounts, as a positive number.
     totalOwed: (state) => (Array.isArray(state.items) ? state.items : [])
       .filter((a) => a.type === 'loan')
-      .reduce((sum, a) => sum + Math.max(0, -(a.balance || 0)), 0),
+      .reduce((sum, a) => sum + Math.max(0, -(a.balance || 0)), 0)
+      + (Array.isArray(state.items) ? state.items : []).reduce((sum, a) => sum + Number(a.fuliza_outstanding || 0), 0),
 
     // App balance minus the latest balance reported by SMS. null when no SMS
     // has reported a balance; |drift| < 1 shilling is treated as matching.

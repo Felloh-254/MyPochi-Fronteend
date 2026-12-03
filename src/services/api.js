@@ -14,7 +14,8 @@ export class ApiError extends Error {
 // `notify: false` suppresses the global success toast, e.g. for bulk imports
 // that report one summary instead of a toast per row.
 async function request(path, { method = 'GET', body, auth = true, idempotencyKey, notify = true } = {}) {
-  const headers = { 'Content-Type': 'application/json' }
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData
+  const headers = isFormData ? {} : { 'Content-Type': 'application/json' }
   if (auth) {
     const token = localStorage.getItem('mypochi_token')
     if (token) headers.Authorization = `Bearer ${token}`
@@ -29,7 +30,7 @@ async function request(path, { method = 'GET', body, auth = true, idempotencyKey
     res = await fetch(`${BASE_URL}${path}`, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
     })
   } catch (networkErr) {
     throw new ApiError(`Could not reach the API at ${BASE_URL}`, 0)
@@ -102,6 +103,8 @@ export const api = {
   }),
 
   getAccounts: () => request('/api/accounts'),
+  // Only allowed while the account has no transactions (e.g. before a first import).
+  setOpeningBalance: (id, balance) => request(`/api/accounts/${id}/opening-balance`, { method: 'PUT', body: { balance }, notify: false }),
   createAccount: (payload) => request('/api/accounts', {
     method: 'POST',
     body: payload
@@ -128,6 +131,12 @@ export const api = {
     notify,
   }),
   createTransfer: ({ idempotency_key, notify, ...body } = {}) => request('/api/transactions/transfer', {
+    method: 'POST',
+    body,
+    idempotencyKey: idempotency_key,
+    notify,
+  }),
+  createAccountMovement: ({ idempotency_key, notify, ...body } = {}) => request('/api/transactions/account-movement', {
     method: 'POST',
     body,
     idempotencyKey: idempotency_key,
@@ -172,6 +181,24 @@ export const api = {
 
   // ---- M-Pesa SMS ingest ----
   ingestMpesa: (payload) => request('/api/mpesa/messages', { method: 'POST', body: payload, notify: false }),
+  importMpesaStatement: (file, pin, accountId) => {
+    const body = new FormData()
+    body.append('file', file)
+    if (pin) body.append('pin', pin)
+    if (accountId) body.append('account_id', String(accountId))
+    return request('/api/mpesa/statements', { method: 'POST', body, notify: false })
+  },
+  // Any bank's statement PDF -> { headers, rows, preamble }. The server reads
+  // the table and discards the file; nothing is stored.
+  extractStatement: (file, password) => {
+    const body = new FormData()
+    body.append('file', file)
+    if (password) body.append('password', password)
+    return request('/api/statements/extract', { method: 'POST', body, notify: false })
+  },
+  // Statement imports run in the background on the server; poll for progress.
+  getMpesaImports: () => request('/api/mpesa/statements'),
+  getMpesaImport: (id) => request(`/api/mpesa/statements/${id}`),
   getMpesaPending: () => request('/api/mpesa/pending'),
   approveMpesaPending: (id, payload) => request(`/api/mpesa/pending/${id}/approve`, { method: 'POST', body: payload, notify: false }),
   dismissMpesaPending: (id) => request(`/api/mpesa/pending/${id}`, { method: 'DELETE', notify: false }),

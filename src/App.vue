@@ -1,19 +1,33 @@
 <script setup>
-import { onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth'
 import { useUiStore } from './stores/ui'
+import { useMpesaStore } from './stores/mpesa'
 import AppSidebar from './components/AppSidebar.vue'
 import AppTopbar from './components/AppTopbar.vue'
 import AddTransactionModal from './components/AddTransactionModal.vue'
 import BottomNav from './components/BottomNav.vue'
 import GetAppBanner from './components/GetAppBanner.vue'
+import ImportProgressBanner from './components/ImportProgressBanner.vue'
 import { isAndroidApp, phoneSms } from './native/mpesaSms'
 import ErrorAlert from './components/ErrorAlert.vue'
 import './styles/animations.css'
 
 const auth = useAuthStore()
 const ui = useUiStore()
+const mpesa = useMpesaStore()
+
+// Show progress of a statement import still running on the server after a
+// reload or sign-in; stop following it on sign-out.
+watch(() => auth.isAuthenticated, (signedIn) => {
+  if (signedIn) {
+    mpesa.resumeImport()
+  } else {
+    mpesa.stopImportPolling()
+    mpesa.importJob = null
+  }
+}, { immediate: true })
 const router = useRouter()
 const route = useRoute()
 
@@ -63,6 +77,7 @@ onBeforeUnmount(() => {
     <div class="main">
       <AppTopbar class="no-print" />
       <GetAppBanner />
+      <ImportProgressBanner />
       <ErrorAlert
         v-if="ui.routeDataError"
         class="route-error no-print"

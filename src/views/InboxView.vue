@@ -67,6 +67,7 @@ watch(
         title: p.suggestion?.title || p.message?.counterparty || '',
         category: p.suggestion?.category || '',
         transfer_account_id: 0,
+        account_movement: false,
         fundraiser_id: 0,
         remember: true,
         expanded: false,
@@ -109,8 +110,9 @@ async function approve(p) {
   try {
     await mpesa.approve(p.id, {
       title: d.title,
-      category: d.transfer_account_id || d.fundraiser_id ? '' : d.category,
+      category: d.transfer_account_id || d.fundraiser_id || d.account_movement ? '' : d.category,
       transfer_account_id: d.fundraiser_id ? 0 : d.transfer_account_id || 0,
+      account_movement: d.account_movement ? 'in' : '',
       fundraiser_id: d.fundraiser_id || 0,
       remember: !d.fundraiser_id && d.remember && Boolean(p.message?.counterparty),
     })
@@ -346,13 +348,14 @@ async function removeRule(r) {
           <span v-if="p.message.account_ref" class="meta">· account {{ p.message.account_ref }}</span>
         </p>
         <p v-if="p.detail && p.detail !== GENERIC_REASON" class="hint">{{ p.detail }}</p>
+        <p v-if="p.message.bank_transfer" class="hint">This credit came through a bank. If it was your own account, record it as an unlinked transfer; if someone paid you, leave it as income.</p>
 
         <div v-if="drafts[p.id]" class="review-form">
           <p v-if="drafts[p.id].fundraiser_id" class="hint">
             Will be recorded as a {{ isInflow(p) ? 'contribution to' : 'payment from' }}
             {{ myFundraisers.find((f) => f.id === drafts[p.id].fundraiser_id)?.title }}.
           </p>
-          <div v-else-if="!drafts[p.id].transfer_account_id" class="chips" role="group" :aria-label="`Category for ${p.message.counterparty || p.code}`">
+          <div v-else-if="!drafts[p.id].transfer_account_id && !drafts[p.id].account_movement" class="chips" role="group" :aria-label="`Category for ${p.message.counterparty || p.code}`">
             <button
               v-for="c in categoryChoices(p)"
               :key="c"
@@ -362,7 +365,13 @@ async function removeRule(r) {
               @click="drafts[p.id].category = c"
             >{{ c }}</button>
           </div>
-          <p v-else class="hint">Saved as a transfer {{ isInflow(p) ? 'from' : 'to' }} {{ accountsStore.items.find((a) => a.id === drafts[p.id].transfer_account_id)?.name }}.</p>
+          <p v-else-if="drafts[p.id].account_movement" class="hint">Saved as an unlinked transfer into this M-Pesa account.</p>
+          <p v-else-if="drafts[p.id].transfer_account_id" class="hint">Saved as a transfer {{ isInflow(p) ? 'from' : 'to' }} {{ accountsStore.items.find((a) => a.id === drafts[p.id].transfer_account_id)?.name }}.</p>
+
+          <div v-if="p.message.bank_transfer && !drafts[p.id].transfer_account_id && !drafts[p.id].fundraiser_id" class="bank-movement-choice">
+            <label><input v-model="drafts[p.id].account_movement" type="checkbox" /> This was a transfer between my own accounts</label>
+            <small>Records the credit on M-Pesa only. The bank statement records its side independently.</small>
+          </div>
 
           <div v-if="drafts[p.id].expanded" class="more">
             <div class="field">
