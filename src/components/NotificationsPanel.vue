@@ -42,6 +42,8 @@ const ui = useUiStore()
   border: 1px solid var(--line);
   box-shadow: 0 20px 50px rgba(20, 20, 43, 0.18);
   padding: 16px;
+  transform-origin: top right;
+  animation: panel-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .panel-head {
   display: flex;
@@ -57,7 +59,10 @@ const ui = useUiStore()
   flex-direction: column;
   gap: 8px;
   max-height: 340px;
+  max-height: min(340px, calc(100dvh - 160px));
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 .alert-row {
   display: flex;
@@ -83,5 +88,28 @@ const ui = useUiStore()
 .alert-row.info {
   background: #eef0ff;
   color: var(--violet-deep);
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@media (max-width: 760px) {
+  .panel {
+    top: calc(64px + env(safe-area-inset-top, 0px));
+    right: 16px;
+    left: 16px;
+    width: auto;
+    max-width: none;
+  }
+  .panel-list {
+    /* leave room for the top bar above and the bottom navigation below */
+    max-height: min(420px, calc(100dvh - 240px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+  }
 }
 </style>

@@ -24,6 +24,23 @@ const driftLabel = computed(() => {
   if (isLoan.value) return `SMS says you owe ${formatCurrency(Math.abs(props.account.reported_balance))}`
   return `${drift.value > 0 ? 'App shows' : 'App is short by'} ${formatCurrency(Math.abs(drift.value))}${drift.value > 0 ? ' more than SMS' : ''}`
 })
+// Balances kept inside this account: Fuliza owed, amounts invested in
+// Ziidi, M-Shwari and similar. Zero balances are left out.
+const linked = computed(() => {
+  const list = Array.isArray(props.account.linked) ? props.account.linked : []
+  const rows = list
+    .filter((l) => Number(l.balance) > 0.004)
+    .map((l) => ({
+      id: l.id,
+      label: l.kind === 'loan' ? `${l.name} owed` : `${l.name} invested`,
+      amount: Number(l.balance),
+      owed: l.kind === 'loan',
+    }))
+  if (!list.length && Number(props.account.fuliza_outstanding) > 0) {
+    rows.push({ id: 'fuliza', label: 'Fuliza owed', amount: Number(props.account.fuliza_outstanding), owed: true })
+  }
+  return rows.sort((a, b) => Number(b.owed) - Number(a.owed))
+})
 const balanceSize = computed(() => {
   const absoluteBalance = Math.abs(balance.value)
   if (absoluteBalance >= 10000000) return 'balance-compact'
@@ -35,6 +52,7 @@ const balanceSize = computed(() => {
 <template>
   <div
     class="account-card"
+    :class="{ 'has-linked': linked.length }"
     :style="{ '--card-start': theme.colors[0], '--card-end': theme.colors[1], '--card-ink': theme.ink }"
   >
     <div class="card-shine"></div>
@@ -82,9 +100,14 @@ const balanceSize = computed(() => {
       <div class="account-balance mono" :class="[balanceSize, { negative: balance < 0 && !isLoan }]">
         {{ showBalance ? formatCurrency(isLoan ? Math.abs(balance) : balance) : '******' }}
       </div>
-      <span v-if="account.fuliza_outstanding > 0 && showBalance" class="held-note">
-        Fuliza owed on this line: {{ formatCurrency(account.fuliza_outstanding) }}
-      </span>
+      <ul v-if="linked.length" class="linked-list">
+        <li v-for="item in linked" :key="item.id" :class="{ owed: item.owed }">
+          <span class="linked-label">{{ item.label }}</span>
+          <span class="linked-amount mono">
+            {{ showBalance ? (item.owed ? '−' : '') + formatCurrency(item.amount) : '****' }}
+          </span>
+        </li>
+      </ul>
       <span v-if="account.held_balance > 0 && showBalance" class="held-note">
         + {{ formatCurrency(account.held_balance) }} held for fundraisers
       </span>
@@ -102,6 +125,39 @@ const balanceSize = computed(() => {
 </template>
 
 <style scoped>
+.linked-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 6px 0 2px;
+  padding: 6px 0 0;
+  list-style: none;
+  border-top: 1px dashed rgba(255, 255, 255, 0.22);
+}
+.linked-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  font-size: 12px;
+}
+.linked-label {
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.8);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.linked-amount {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+.linked-list li.owed .linked-amount {
+  color: #ffd6dc;
+}
+.account-card.has-linked {
+  aspect-ratio: auto;
+}
 .held-note {
   font-size: 11px;
   opacity: 0.85;

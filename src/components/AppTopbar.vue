@@ -5,6 +5,7 @@ import { useUiStore } from '../stores/ui'
 import { useNotificationsStore } from '../stores/notifications'
 import Icon from './Icon.vue'
 import NotificationsPanel from './NotificationsPanel.vue'
+import logo from '../assets/Logo.png'
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -23,6 +24,9 @@ const todayLabel = new Date().toLocaleDateString('en-US', {
     <button class="menu-toggle" @click="ui.mobileNavOpen = !ui.mobileNavOpen" aria-label="Toggle menu">
       <Icon name="menu" size="18" />
     </button>
+    <router-link to="/dashboard" class="topbar-logo" aria-label="MyPochi home">
+      <img :src="logo" alt="MyPochi" width="120" height="60" />
+    </router-link>
     <div class="date-context">
       <span class="eyebrow">Today</span>
       <p>{{ todayLabel }}</p>
@@ -145,6 +149,22 @@ const todayLabel = new Date().toLocaleDateString('en-US', {
   border-radius: 8px;
   padding: 8px;
 }
+.topbar-logo {
+  /* Phones only — the sidebar carries the logo on larger screens. */
+  display: none;
+  flex-shrink: 0;
+  align-items: center;
+  border-radius: 8px;
+}
+.topbar-logo img {
+  display: block;
+  /* The artwork has transparent padding; trim it so the wordmark itself sits
+     ~30px tall and lines up with the page gutter. */
+  width: 120px;
+  height: 60px;
+  margin: -14px -8px -14px -8px;
+  object-fit: contain;
+}
 .date-context {
   display: flex;
   flex-direction: column;
@@ -189,11 +209,25 @@ const todayLabel = new Date().toLocaleDateString('en-US', {
     display: none;
   }
   .topbar {
-    padding: 18px;
-    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 16px;
+    padding-top: max(12px, env(safe-area-inset-top, 0px));
+  }
+  .topbar-logo {
+    display: flex;
+  }
+  .topbar-actions {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  .search {
+    flex: 0 1 170px;
+    min-width: 0;
   }
   .search input {
-    width: 150px;
+    width: 100%;
   }
   .date-context {
     display: none;

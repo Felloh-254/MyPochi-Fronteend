@@ -21,10 +21,17 @@ export const useAccountsStore = defineStore('accounts', {
     },
 
     // Net worth: loan balances are negative, so they reduce the total.
+    // Fuliza owed and money invested (Ziidi, M-Shwari...) are kept inside
+    // their M-Pesa line, so they are added here explicitly.
     totalBalance() {
       const items = Array.isArray(this.items) ? this.items : []
-      return items.reduce((sum, a) => sum + this.balanceFor(a.id) - Number(a.fuliza_outstanding || 0), 0)
+      return items.reduce((sum, a) => sum + this.balanceFor(a.id)
+        - Number(a.fuliza_outstanding || 0) + Number(a.invested_balance || 0), 0)
     },
+
+    // Money invested across all lines (Ziidi, M-Shwari, money market funds).
+    totalInvested: (state) => (Array.isArray(state.items) ? state.items : [])
+      .reduce((sum, a) => sum + Number(a.invested_balance || 0), 0),
 
     // Total currently owed across loan accounts, as a positive number.
     totalOwed: (state) => (Array.isArray(state.items) ? state.items : [])
