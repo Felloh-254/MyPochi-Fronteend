@@ -5,6 +5,7 @@ export const useUiStore = defineStore('ui', {
     mobileNavOpen: false,
     sidebarCollapsed: false,
     txnModalOpen: false,
+    editingTxn: null, // transaction shown in the edit sheet
     budgetModalOpen: false,
     accountModalOpen: false,
     recurringModalOpen: false,
@@ -43,6 +44,9 @@ export const useUiStore = defineStore('ui', {
 
     openTxnModal() {
       this.txnModalOpen = true
+    },
+    openEditTxn(transaction) {
+      this.editingTxn = transaction
     },
     openBudgetModal() {
       this.budgetModalOpen = true

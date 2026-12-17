@@ -142,6 +142,8 @@ export const api = {
     idempotencyKey: idempotency_key,
     notify,
   }),
+  // Send title, date and note every time: the server replaces all three.
+  updateTransaction: (id, payload) => request(`/api/transactions/${id}`, { method: 'PUT', body: payload, notify: false }),
   deleteTransaction: (id) => request(`/api/transactions/${id}`, {
     method: 'DELETE'
   }),
@@ -207,7 +209,8 @@ export const api = {
   deleteMpesaRule: (id) => request(`/api/mpesa/rules/${id}`, { method: 'DELETE', notify: false }),
   getMpesaSettings: () => request('/api/mpesa/settings'),
   saveMpesaSettings: (payload) => request('/api/mpesa/settings', { method: 'PUT', body: payload, notify: false }),
-  adjustMpesaBalance: (accountId) => request(`/api/mpesa/accounts/${accountId}/adjust`, { method: 'POST', notify: false }),
+  // Records inbox items that no longer need an answer and matches balances to M-Pesa.
+  refreshMpesa: () => request('/api/mpesa/refresh', { method: 'POST', notify: false }),
 
   // ---- connected phones (background SMS sync) ----
   getDevices: () => request('/api/devices'),

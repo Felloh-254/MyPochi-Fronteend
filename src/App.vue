@@ -8,6 +8,8 @@ import AppSidebar from './components/AppSidebar.vue'
 import AppTopbar from './components/AppTopbar.vue'
 import AddTransactionModal from './components/AddTransactionModal.vue'
 import BottomNav from './components/BottomNav.vue'
+import EditTransactionModal from './components/EditTransactionModal.vue'
+import UpdateBanner from './components/UpdateBanner.vue'
 import GetAppBanner from './components/GetAppBanner.vue'
 import ImportProgressBanner from './components/ImportProgressBanner.vue'
 import { isAndroidApp, phoneSms } from './native/mpesaSms'
@@ -24,6 +26,7 @@ const mpesa = useMpesaStore()
 watch(() => auth.isAuthenticated, (signedIn) => {
   if (signedIn) {
     mpesa.resumeImport()
+    mpesa.refresh()
   } else {
     mpesa.stopImportPolling()
     mpesa.importJob = null
@@ -79,6 +82,7 @@ onBeforeUnmount(() => {
     <div class="main">
       <AppTopbar class="no-print" />
       <GetAppBanner />
+      <UpdateBanner />
       <ImportProgressBanner />
       <ErrorAlert
         v-if="ui.routeDataError"
@@ -101,6 +105,7 @@ onBeforeUnmount(() => {
   </router-view>
 
   <AddTransactionModal v-if="auth.isAuthenticated && ui.txnModalOpen" />
+  <EditTransactionModal v-if="auth.isAuthenticated && ui.editingTxn" :key="ui.editingTxn.id" :transaction="ui.editingTxn" @close="ui.editingTxn = null" />
   <Transition name="app-toast">
     <div v-if="auth.isAuthenticated && ui.toastMessage" class="app-toast" role="status" aria-live="polite">
       <span class="toast-check" aria-hidden="true">✓</span>

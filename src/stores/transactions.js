@@ -191,6 +191,19 @@ export const useTransactionsStore = defineStore('transactions', {
       }
     },
 
+    // Changes a transaction's title, category or note in place.
+    async update(transaction, changes) {
+      const next = { ...transaction, ...changes }
+      await api.updateTransaction(transaction.id, {
+        title: next.title,
+        date: String(next.date || '').slice(0, 10),
+        note: next.note || '',
+        ...(next.type !== 'transfer' && next.category ? { category: next.category } : {}),
+      })
+      const i = this.items.findIndex((t) => t.id === transaction.id)
+      if (i > -1) this.items[i] = { ...this.items[i], ...changes }
+    },
+
     async remove(id) {
       await api.deleteTransaction(id)
       this.items = this.items.filter((t) => t.id !== id)

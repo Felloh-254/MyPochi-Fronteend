@@ -29,7 +29,7 @@ const isActive = (path) => route.path === path || (path === '/dashboard' && rout
         <Icon name="inbox" size="20" />
         <span v-if="mpesa.reviewCount" class="badge">{{ mpesa.reviewCount }}</span>
       </span>
-      <span>Inbox</span>
+      <span>M-Pesa</span>
     </router-link>
     <button type="button" :class="{ active: ui.mobileNavOpen }" @click="ui.mobileNavOpen = !ui.mobileNavOpen">
       <Icon name="menu" size="20" /><span>More</span>

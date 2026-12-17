@@ -41,12 +41,12 @@ const inboxCount = computed(() => (job.value?.review || 0) + (job.value?.waiting
       <p v-if="job.status === 'done'">
         {{ job.posted }} imported · {{ job.duplicate }} already recorded
         <template v-if="job.ignored"> · {{ job.ignored }} ignored by rules</template>
-        <template v-if="job.skipped_rows"> · {{ job.skipped_rows }} unsuccessful rows skipped</template>
+        <template v-if="job.skipped_rows"> · {{ job.skipped_rows }} failed or unreadable rows skipped</template>
         <template v-if="job.failed"> · {{ job.failed }} could not be recorded</template>
       </p>
       <p v-else>{{ job.error || 'Something went wrong. Please upload the statement again.' }}</p>
       <router-link v-if="inboxCount" :to="{ name: 'inbox' }" class="link" @click="mpesa.dismissImport()">
-        {{ inboxCount }} need your review in the M-Pesa inbox →
+        {{ inboxCount }} {{ inboxCount === 1 ? 'needs' : 'need' }} a quick answer →
       </router-link>
     </template>
   </div>

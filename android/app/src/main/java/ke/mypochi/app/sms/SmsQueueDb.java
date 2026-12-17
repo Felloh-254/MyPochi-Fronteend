@@ -2,6 +2,7 @@ package ke.mypochi.app.sms;
 
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
@@ -20,6 +21,7 @@ public class SmsQueueDb extends SQLiteOpenHelper {
     private static final String NAME = "mpesa_sms.db";
     private static final int VERSION = 1;
     private static SmsQueueDb instance;
+    private final SharedPreferences prefs;
 
     public static final class Item {
         public final long id;
@@ -42,6 +44,7 @@ public class SmsQueueDb extends SQLiteOpenHelper {
 
     private SmsQueueDb(Context ctx) {
         super(ctx, NAME, null, VERSION);
+        prefs = ctx.getSharedPreferences("mpesa_queue", Context.MODE_PRIVATE);
     }
 
     @Override
@@ -87,11 +90,35 @@ public class SmsQueueDb extends SQLiteOpenHelper {
     public synchronized List<Item> nextBatch(int limit) {
         List<Item> out = new ArrayList<>();
         try (Cursor c = getReadableDatabase().rawQuery(
-                "SELECT id, body, received_at FROM queue ORDER BY received_at, id LIMIT ?",
+                "SELECT id, body, received_at FROM queue ORDER BY attempts, received_at, id LIMIT ?",
                 new String[]{String.valueOf(limit)})) {
             while (c.moveToNext()) out.add(new Item(c.getLong(0), c.getString(1), c.getLong(2), ""));
         }
         return out;
+    }
+
+    /** Counts a failed send; messages with fewer failures go first. Returns the new count. */
+    public synchronized int addAttempt(long id) {
+        SQLiteDatabase db = getWritableDatabase();
+        String[] arg = {String.valueOf(id)};
+        db.execSQL("UPDATE queue SET attempts = attempts + 1 WHERE id = ?", arg);
+        try (Cursor c = db.rawQuery("SELECT attempts FROM queue WHERE id = ?", arg)) {
+            return c.moveToFirst() ? c.getInt(0) : 0;
+        }
+    }
+
+    private static final long REVIEW_RETRY_MS = 12L * 60 * 60 * 1000;
+
+    /**
+     * Sends set-aside messages again, at most twice a day: the server learns
+     * new formats over time, so they usually clear without the user.
+     */
+    public synchronized void retryStaleReview() {
+        long now = System.currentTimeMillis();
+        long last = prefs.getLong("review_retry_at", 0);
+        if (last <= now && now - last < REVIEW_RETRY_MS) return;
+        prefs.edit().putLong("review_retry_at", now).apply();
+        for (Item it : listReview()) retryReview(it.id);
     }
 
     public synchronized void delete(long id) {

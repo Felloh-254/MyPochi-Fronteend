@@ -108,7 +108,7 @@ const routes = [
     path: '/inbox',
     name: 'inbox',
     component: () => import('../views/InboxView.vue'),
-    meta: { title: 'M-Pesa inbox', requiresAuth: true, loadData: 'inbox' },
+    meta: { title: 'M-Pesa', requiresAuth: true, loadData: 'inbox' },
   },
   {
     path: '/fundraisers',

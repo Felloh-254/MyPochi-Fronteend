@@ -11,7 +11,7 @@ The Android app is this Vue app wrapped with [Capacitor](https://capacitorjs.com
 | Local queue | `SmsQueueDb` | Holds M-Pesa messages until they upload, so nothing is lost while you're offline. Rows are deleted once synced. |
 | Sync | `SyncWorker` + `SyncScheduler` | Uploads in batches of 50 when the phone is online, retries with backoff, and runs a 6-hourly safety sync. |
 | Device token | `SyncConfig` | A per-phone token from `POST /api/devices`, encrypted with an Android Keystore key. It can only submit M-Pesa messages; it can't read any data. Revoke it from **Phone sync** in the app. |
-| Parser | backend `internal/mpesa` | The server parses the text, records the transaction and discards the text. Messages it can't read stay on the phone, in the M-Pesa inbox under "Not recognised yet". |
+| Parser | backend `internal/mpesa` | The server parses the text, records the transaction and discards the text. Messages it can't read stay on the phone, on the M-Pesa page under "couldn't be read yet", and are tried again automatically. |
 
 App backups are disabled, so queued messages and the token are never copied to Google Drive.
 
@@ -78,7 +78,7 @@ If the build fails at **Check API URL**, set the `VITE_API_URL` variable from st
    2. tap **Allow SMS access** (Android calls it "send and view SMS messages"; MyPochi never sends SMS);
    3. tap **Connect**;
    4. optionally import past messages (last 7 or 30 days, this month, or from a date).
-4. Open the **M-Pesa inbox**. Review anything waiting, and use **Match SMS balance** once if your balance differs (common after importing only part of your history).
+4. Open the **M-Pesa** page and answer any quick questions. Everything else is recorded automatically, and the account balance follows the balance in the latest M-Pesa message.
 
 ### "Restricted setting" when allowing SMS (Android 13+)
 
@@ -109,7 +109,7 @@ Opening the app always triggers a sync.
 None of this blocks the sideloaded APK. It only matters if you publish on Google Play.
 
 - **SMS permission policy.** Play allows `READ_SMS` and `RECEIVE_SMS` only for apps that are the default SMS handler or that qualify for a listed exception, approved through the **Permissions Declaration Form**. Budgeting from SMS is not guaranteed to be approved. Expect review, and possibly rejection.
-- **Have a plan B ready.** Ship a Play build flavour without the SMS permissions. It would rely on the paste box in the M-Pesa inbox, M-Pesa statement CSV import, and Daraja for businesses. The **SMS User Consent API** (one message at a time, with a prompt each time) is allowed without the permission, but it doesn't suit continuous capture. Keep the full SMS build as a sideloaded or "direct download" variant.
+- **Have a plan B ready.** Ship a Play build flavour without the SMS permissions. It would rely on the paste box on the M-Pesa page, M-Pesa statement CSV import, and Daraja for businesses. The **SMS User Consent API** (one message at a time, with a prompt each time) is allowed without the permission, but it doesn't suit continuous capture. Keep the full SMS build as a sideloaded or "direct download" variant.
 - **Prominent disclosure and consent.** Before asking for permission, the app must explain what it collects and why. The **Phone sync** screen already does this, and Play reviews it.
 - **Privacy policy and Data safety form.** You need a public privacy policy URL. Declare that SMS (financial messages from M-Pesa only) are collected, sent to your server, processed and not stored, and that the user can delete them.
 - **Release signing.** Play needs an upload key and an `.aab` bundle built with `./gradlew bundleRelease`, not the debug APK. Keep that key safe; losing it complicates future updates.

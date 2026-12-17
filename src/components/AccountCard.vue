@@ -3,7 +3,6 @@ import { computed, ref } from 'vue'
 import { formatCurrency } from '../utils/format'
 import { accountTheme } from '../utils/accountThemes'
 import { useAccountsStore } from '../stores/accounts'
-import { useMpesaStore, effectiveDrift } from '../stores/mpesa'
 import Icon from './Icon.vue'
 
 const props = defineProps({
@@ -12,17 +11,15 @@ const props = defineProps({
 const emit = defineEmits(['delete', 'edit'])
 
 const accountsStore = useAccountsStore()
-const mpesaStore = useMpesaStore()
 const showBalance = ref(true)
 const balance = computed(() => accountsStore.balanceFor(props.account.id))
 const theme = computed(() => accountTheme(props.account))
 const isLoan = computed(() => props.account.type === 'loan')
-const drift = computed(() => effectiveDrift(accountsStore, mpesaStore, props.account.id))
-const driftLabel = computed(() => {
-  if (drift.value == null) return ''
-  if (Math.abs(drift.value) < 1) return 'Matches your M-Pesa SMS'
-  if (isLoan.value) return `SMS says you owe ${formatCurrency(Math.abs(props.account.reported_balance))}`
-  return `${drift.value > 0 ? 'App shows' : 'App is short by'} ${formatCurrency(Math.abs(drift.value))}${drift.value > 0 ? ' more than SMS' : ''}`
+// M-Pesa tells us the balance in every message, and the server keeps the app
+// in step with it, so there is only good news to show.
+const matchesMpesa = computed(() => {
+  const drift = accountsStore.driftFor(props.account.id)
+  return props.account.provider === 'mpesa' && drift != null && Math.abs(drift) < 1
 })
 // Balances kept inside this account: Fuliza owed, amounts invested in
 // Ziidi, M-Shwari and similar. Zero balances are left out.
@@ -111,15 +108,11 @@ const balanceSize = computed(() => {
       <span v-if="account.held_balance > 0 && showBalance" class="held-note">
         + {{ formatCurrency(account.held_balance) }} held for fundraisers
       </span>
-      <router-link
-        v-if="driftLabel"
-        to="/inbox"
-        class="drift-badge"
-        :class="{ ok: Math.abs(drift) < 1 }"
-        :title="account.reported_at ? `Last SMS balance: ${formatCurrency(account.reported_balance)}` : ''"
-      >
-        {{ Math.abs(drift) < 1 ? '✓' : '!' }} {{ driftLabel }}
-      </router-link>
+      <span
+        v-if="matchesMpesa"
+        class="drift-badge ok"
+        :title="`Last M-Pesa balance: ${formatCurrency(account.reported_balance)}`"
+      >✓ Matches M-Pesa</span>
     </div>
   </div>
 </template>
