@@ -143,6 +143,7 @@ function accountName(accountId) {
               :transaction="t"
               :category-color="categoryColor(t.category)"
               :account-name="accountName(t.account_id)"
+              @edit="ui.openEditTxn"
             />
           </tbody>
         </table>

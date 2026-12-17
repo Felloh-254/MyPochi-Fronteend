@@ -4,8 +4,10 @@ export function formatCurrency(amount) {
   return currencyFormatter.format(amount || 0)
 }
 
+// Takes a calendar date ("2026-07-01") or a full timestamp.
 export function formatDate(dateStr) {
-  return new Date(`${dateStr}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  const value = String(dateStr).includes('T') ? dateStr : `${dateStr}T00:00:00`
+  return new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
 export function formatMonth(monthStr) {

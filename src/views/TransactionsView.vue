@@ -90,6 +90,7 @@ function accountName(accountId) {
               :category-color="categoryColor(t.category)"
               :account-name="accountName(t.account_id)"
               show-note
+              @edit="ui.openEditTxn"
               class="table-row-enter-active"
             />
           </tbody>

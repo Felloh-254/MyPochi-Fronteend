@@ -1,5 +1,4 @@
 <script setup>
-import { onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useUiStore } from '../stores/ui'
 import { useMpesaStore } from '../stores/mpesa'
@@ -10,9 +9,6 @@ const route = useRoute()
 const ui = useUiStore()
 const mpesa = useMpesaStore()
 
-// Badge count for the inbox; failures are silent (the inbox page reports them).
-onMounted(() => mpesa.fetchPending().catch(() => {}))
-
 // Grouped by what people come to do, rather than one long flat list.
 const navGroups = [
   { items: [{ to: '/dashboard', label: 'Dashboard', icon: 'dashboard' }] },
@@ -20,7 +16,7 @@ const navGroups = [
     title: 'Money',
     items: [
       { to: '/transactions', label: 'Transactions', icon: 'transactions' },
-      { to: '/inbox', label: 'M-Pesa inbox', icon: 'inbox', badge: true },
+      { to: '/inbox', label: 'M-Pesa', icon: 'inbox', badge: true },
       { to: '/accounts', label: 'Accounts', icon: 'wallet' },
     ],
   },

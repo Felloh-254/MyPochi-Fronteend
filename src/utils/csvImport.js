@@ -2,6 +2,8 @@
 // columns Receipt No., Completion Time, Details, Paid In, Withdrawn) and
 // generic CSV files. Bank statements are in bankStatement.js.
 
+import { detectDayFirst, parseStatementDate } from './bankStatement'
+
 // "0797890877" / "+254797890877" / "254797890877" -> "254797890877".
 export function msisdn(value) {
   const digits = String(value || '').replace(/\D/g, '')
@@ -30,7 +32,9 @@ export function mpesaRowsFromRecords(records) {
 
 // Generic CSV rows: title, amount, type, category, date, note.
 export function genericRowsFromRecords(records) {
-  return records.map(mapGenericRow).filter(Boolean)
+  const dateOf = (row) => row[Object.keys(row).find((k) => k.trim().toLowerCase() === 'date')]
+  const dayFirst = detectDayFirst(records.map(dateOf))
+  return records.map((row) => mapGenericRow(row, dayFirst)).filter(Boolean)
 }
 
 export function looksLikeGeneric(headers) {
@@ -42,6 +46,8 @@ function mapMpesaRow(row) {
   const paidIn = parseAmount(row['Paid In'])
   const withdrawn = Math.abs(parseAmount(row['Withdrawn'])) // some exports sign withdrawals
   if (!paidIn && !withdrawn) return null
+  const status = String(row['Transaction Status'] || row['Status'] || '').trim().toLowerCase()
+  if (status && !/^(?:completed?|success)/.test(status)) return null // failed or cancelled
 
   const completion = (row['Completion Time'] || '').trim() // "2026-07-14 10:32:11"
   const details = row['Details']?.trim() || 'M-Pesa transaction'
@@ -52,7 +58,7 @@ function mapMpesaRow(row) {
     transaction_cost: 0,
     type: paidIn ? 'income' : 'expense',
     category: 'M-Pesa',
-    date: normalizeDate(completion.split(' ')[0]),
+    date: parseStatementDate(completion) || normalizeDate(completion.split(' ')[0]),
     sortKey: completion,
     note: code ? `M-Pesa ${code}` : '',
     code,
@@ -85,7 +91,7 @@ function mergeMpesaCharges(rows) {
     .map(({ sortKey, isCharge, ...row }) => row)
 }
 
-function mapGenericRow(row) {
+function mapGenericRow(row, dayFirst) {
   // Accepts common header variants case-insensitively.
   const get = (...keys) => {
     for (const k of Object.keys(row)) {
@@ -102,14 +108,17 @@ function mapGenericRow(row) {
   const explicitType = get('type')?.toLowerCase()
   const type = explicitType === 'income' || explicitType === 'expense' ? explicitType : amount < 0 ? 'expense' : 'income'
 
+  const date = parseStatementDate(get('date'), dayFirst)
   return {
     title: title.trim(),
     amount: Math.abs(amount),
     type,
     category: get('category') || 'Uncategorized',
-    date: normalizeDate(get('date')),
+    date: date || new Date().toISOString().slice(0, 10),
     note: get('note', 'memo') || '',
-    include: true,
+    // Never import under a guessed date without the user agreeing to it.
+    include: Boolean(date),
+    ...(date ? {} : { hint: 'No readable date; today’s date would be used' }),
   }
 }
 

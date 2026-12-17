@@ -8,6 +8,8 @@ const props = defineProps({
   showNote: { type: Boolean, default: false },
 })
 
+const emit = defineEmits(['edit'])
+
 const categoryDisplay = () => {
   // For transfers, show "Transfer" instead of category
   if (props.transaction.type === 'transfer') {
@@ -19,9 +21,9 @@ const titleDisplay = () => props.transaction.title || props.transaction.category
 </script>
 
 <template>
-  <tr>
+  <tr class="txn-row" @click="emit('edit', transaction)">
     <td class="txn-title">
-      {{ titleDisplay() }}
+      <button type="button" class="txn-open" :aria-label="`Edit ${titleDisplay()}`" @click.stop="emit('edit', transaction)">{{ titleDisplay() }}</button>
       <span v-if="transaction.source === 'sms'" class="src-badge" :title="transaction.external_ref ? `From M-Pesa SMS ${transaction.external_ref}` : 'From M-Pesa SMS'">SMS</span>
     </td>
     <td>
@@ -40,6 +42,20 @@ const titleDisplay = () => props.transaction.title || props.transaction.category
 </template>
 
 <style scoped>
+.txn-row {
+  cursor: pointer;
+}
+.txn-row:hover {
+  background: var(--canvas);
+}
+.txn-open {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
 .txn-title {
   font-weight: 600;
 }

@@ -39,7 +39,7 @@ const mismatch = ref('')
 
 const helpText = computed(() => {
   if (!account.value) return 'Choose the account this statement belongs to.'
-  if (isMpesa.value) return 'Upload the M-Pesa statement PDF (from the M-Pesa app or *334#). Its password is the code Safaricom sent you.'
+  if (isMpesa.value) return 'Upload the M-Pesa statement, PDF or CSV (from the M-Pesa app or *334#). A PDF’s password is the code Safaricom sent you.'
   const name = inst.value?.label || account.value.name
   return `Upload a ${name} statement as PDF or CSV, downloaded from internet banking or the app.`
 })
@@ -79,6 +79,12 @@ async function readStatement() {
     }
     const table = await readStatementFile(file.value, { password: password.value })
     needsPassword.value = false
+    if (isMpesa.value && isMpesaHeaders(table.headers)) {
+      // Same columns as the PDF, so the server reads it the same way.
+      await mpesaStore.importStatement(file.value, '', account.value.id)
+      resetFile()
+      return
+    }
     interpret(table)
   } catch (e) {
     if (/password/i.test(e.message || '')) needsPassword.value = true

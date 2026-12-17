@@ -27,7 +27,10 @@ import java.util.TimeZone;
  * cannot read yet move to the on-device review list.
  */
 public class SyncWorker extends Worker {
-    private static final int BATCH = 50;
+    // Small batches finish well inside the read timeout on a slow connection.
+    private static final int BATCH = 25;
+    // Sends after which a message the server can't save is set aside.
+    private static final int MAX_ATTEMPTS = 8;
 
     public SyncWorker(@NonNull Context ctx, @NonNull WorkerParameters params) {
         super(ctx, params);
@@ -40,7 +43,8 @@ public class SyncWorker extends Worker {
         if (!cfg.isConfigured()) return Result.success();
         SmsQueueDb db = SmsQueueDb.get(getApplicationContext());
 
-        for (int round = 0; round < 40; round++) { // at most 2,000 messages per run
+        db.retryStaleReview();
+        for (int round = 0; round < 80; round++) { // at most 2,000 messages per run
             List<SmsQueueDb.Item> batch = db.nextBatch(BATCH);
             if (batch.isEmpty()) break;
             try {
@@ -56,6 +60,10 @@ public class SyncWorker extends Worker {
                             : "Server error " + status + "; will retry.");
                     return Result.retry();
                 }
+                if (retryLater) {
+                    cfg.setError("Some messages could not be saved yet; will retry.");
+                    return Result.retry();
+                }
             } catch (Exception e) {
                 cfg.setError("Offline or server unreachable; will retry.");
                 return Result.retry();
@@ -64,6 +72,9 @@ public class SyncWorker extends Worker {
         cfg.markSynced();
         return Result.success();
     }
+
+    /** Set when the server understood a message but could not save it. */
+    private boolean retryLater;
 
     private int upload(SyncConfig cfg, SmsQueueDb db, List<SmsQueueDb.Item> batch) throws Exception {
         SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
@@ -82,7 +93,7 @@ public class SyncWorker extends Worker {
         try {
             conn.setRequestMethod("POST");
             conn.setConnectTimeout(15000);
-            conn.setReadTimeout(60000);
+            conn.setReadTimeout(120000);
             conn.setDoOutput(true);
             conn.setRequestProperty("Content-Type", "application/json");
             conn.setRequestProperty("Authorization", "Device " + cfg.token());
@@ -97,7 +108,9 @@ public class SyncWorker extends Worker {
             for (int i = 0; i < batch.size(); i++) {
                 JSONObject r = results != null ? results.optJSONObject(i) : null;
                 String st = r != null ? r.optString("status") : "";
-                if ("unparseable".equals(st)) {
+                if (r != null && r.optBoolean("retryable") && db.addAttempt(batch.get(i).id) < MAX_ATTEMPTS) {
+                    retryLater = true; // stays queued
+                } else if ("unparseable".equals(st)) {
                     db.moveToReview(batch.get(i), r.optString("detail"));
                 } else {
                     // posted, duplicate, review, waiting, reversed, ignored, rejected:

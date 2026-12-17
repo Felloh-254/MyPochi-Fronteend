@@ -246,7 +246,7 @@ function accountName(id) {
         </div>
         <dl>
           <div><dt>Waiting to sync</dt><dd>{{ status.queued }}</dd></div>
-          <div><dt>Not recognised</dt><dd><router-link to="/inbox">{{ status.review }}</router-link></dd></div>
+          <div><dt>Couldn’t read</dt><dd><router-link to="/inbox">{{ status.review }}</router-link></dd></div>
           <div><dt>Last synced</dt><dd>{{ when(status.lastSyncAt) }}</dd></div>
         </dl>
         <p v-if="status.lastError" class="warn">{{ status.lastError }}</p>
@@ -272,7 +272,7 @@ function accountName(id) {
         </div>
         <p v-if="backfillResult" class="ok">
           Found {{ backfillResult.found }} M-Pesa messages; {{ backfillResult.added }} queued to sync.
-          When they have synced, open the <router-link to="/inbox">M-Pesa inbox</router-link> and use “Match SMS balance” once if your balance is off.
+          They are recorded automatically, and your balance will match M-Pesa when they are done.
         </p>
 
         <details class="tips">

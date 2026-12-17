@@ -40,12 +40,6 @@ export const useMpesaStore = defineStore('mpesa', {
 
     reviewCount: (state) => state.pending.filter((p) => p.reason === 'review').length,
     waitingCount: (state) => state.pending.filter((p) => p.reason === 'waiting').length,
-
-    // How inbox items will move an M-Pesa account once saved. Mirrors
-    // mpesaEffect in the backend (internal/service/mpesa_service.go).
-    pendingNetFor: (state) => (accountId) => state.pending
-      .filter((p) => p.account_id === accountId)
-      .reduce((sum, p) => sum + messageEffect(p.kind, p.message), 0),
   },
 
   actions: {
@@ -190,12 +184,22 @@ export const useMpesaStore = defineStore('mpesa', {
 
     async setReviewAll(value) {
       this.settings = await api.saveMpesaSettings({ review_all: value })
+      if (!value) await this._afterChange() // the server records what was waiting
     },
 
-    async adjust(accountId) {
-      const result = await api.adjustMpesaBalance(accountId)
-      await this._afterChange()
-      return result
+    // Clears what no longer needs the user and matches balances to M-Pesa.
+    // Runs when the app opens; quiet on failure (an older server lacks it).
+    async refresh() {
+      try {
+        const result = await api.refreshMpesa()
+        if (result?.retried) await this._afterChange()
+        else {
+          const { useAccountsStore } = await import('./accounts')
+          await Promise.allSettled([this.fetchPending(), useAccountsStore().fetch()])
+        }
+      } catch {
+        await this.fetchPending().catch(() => {}) // older server: just show the inbox
+      }
     },
 
     // Ingest can create transactions and accounts (Fuliza, loans, M-Shwari),
@@ -213,23 +217,6 @@ export const useMpesaStore = defineStore('mpesa', {
     },
   },
 })
-
-const INFLOW_KINDS = new Set(['received', 'deposit', 'from_mshwari', 'fuliza_draw'])
-
-export function messageEffect(kind, message = {}) {
-  const amount = Number(message.amount) || 0
-  if (kind === 'reversal') return 0
-  if (INFLOW_KINDS.has(kind)) return amount
-  return -(amount + (Number(message.fee) || 0))
-}
-
-// App balance (plus inbox items, which the SMS balance already includes)
-// minus the latest SMS balance. null when no SMS balance is known.
-export function effectiveDrift(accountsStore, mpesaStore, accountId) {
-  const raw = accountsStore.driftFor(accountId)
-  if (raw == null) return null
-  return Math.round((raw + mpesaStore.pendingNetFor(accountId)) * 100) / 100
-}
 
 function withMessage(p) {
   const message = typeof p.message === 'string' ? safeParse(p.message) : p.message || {}
