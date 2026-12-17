@@ -57,6 +57,24 @@ public class MpesaSmsPlugin extends Plugin {
         call.resolve(statusObject());
     }
 
+    /**
+     * Called each time the app opens, so a phone connected under an older
+     * backend address follows the one built into this APK. Keeps the token and
+     * queue; does nothing if the phone isn't connected.
+     */
+    @PluginMethod
+    public void updateApiUrl(PluginCall call) {
+        String apiUrl = call.getString("apiUrl", "");
+        if (apiUrl == null || !apiUrl.startsWith("https://") && !apiUrl.startsWith("http://")) {
+            call.reject("apiUrl must be an http(s) URL");
+            return;
+        }
+        if (new SyncConfig(getContext()).updateApiUrl(apiUrl)) {
+            SyncScheduler.restartSync(getContext());
+        }
+        call.resolve(statusObject());
+    }
+
     /** Stops syncing and deletes the token and every queued message on this phone. */
     @PluginMethod
     public void disconnect(PluginCall call) {

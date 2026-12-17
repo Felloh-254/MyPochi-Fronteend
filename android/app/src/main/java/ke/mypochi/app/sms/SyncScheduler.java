@@ -34,6 +34,12 @@ public final class SyncScheduler {
         WorkManager.getInstance(ctx).enqueueUniqueWork(ONCE, ExistingWorkPolicy.APPEND_OR_REPLACE, req);
     }
 
+    /** Drops any run waiting out a retry delay and starts a fresh one. */
+    public static void restartSync(Context ctx) {
+        WorkManager.getInstance(ctx).cancelUniqueWork(ONCE);
+        syncSoon(ctx);
+    }
+
     /** Safety net: catches anything left in the queue (e.g. after a reboot). */
     public static void schedulePeriodic(Context ctx) {
         PeriodicWorkRequest req = new PeriodicWorkRequest.Builder(SyncWorker.class, 6, TimeUnit.HOURS)

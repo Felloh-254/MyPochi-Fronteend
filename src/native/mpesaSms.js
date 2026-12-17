@@ -24,6 +24,8 @@ export const phoneSms = {
     return r.sms
   },
   configure: (apiUrl, token) => MpesaSms.configure({ apiUrl, token }),
+  // Moves an already connected phone to this build's backend address.
+  updateApiUrl: async (apiUrl) => (isAndroidApp() ? MpesaSms.updateApiUrl({ apiUrl }) : OFF),
   disconnect: () => (isAndroidApp() ? MpesaSms.disconnect() : OFF),
   syncNow: () => (isAndroidApp() ? MpesaSms.syncNow() : OFF),
   // from/to are Date objects or epoch milliseconds.

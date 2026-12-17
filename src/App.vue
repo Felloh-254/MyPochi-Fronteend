@@ -11,6 +11,7 @@ import BottomNav from './components/BottomNav.vue'
 import GetAppBanner from './components/GetAppBanner.vue'
 import ImportProgressBanner from './components/ImportProgressBanner.vue'
 import { isAndroidApp, phoneSms } from './native/mpesaSms'
+import { API_BASE_URL } from './services/api'
 import ErrorAlert from './components/ErrorAlert.vue'
 import './styles/animations.css'
 
@@ -61,7 +62,8 @@ onMounted(() => {
   window.addEventListener('auth:unauthorized', handleUnauthorized)
   window.addEventListener("app:success", handleSuccess)
   document.addEventListener('visibilitychange', nudgeSync)
-  nudgeSync()
+  // Background sync keeps its own copy of the API address; refresh it first.
+  phoneSms.updateApiUrl(API_BASE_URL).catch(() => {}).finally(nudgeSync)
 })
 
 onBeforeUnmount(() => {

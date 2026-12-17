@@ -50,6 +50,14 @@ public final class SyncConfig {
                 .apply();
     }
 
+    /** Points sync at a new backend address; returns true if it changed. */
+    public boolean updateApiUrl(String apiUrl) {
+        String url = apiUrl.replaceAll("/+$", "");
+        if (apiUrl().isEmpty() || apiUrl().equals(url)) return false;
+        prefs.edit().putString("api_url", url).putString("last_error", "").apply();
+        return true;
+    }
+
     public void clear() {
         prefs.edit().clear().apply();
     }
