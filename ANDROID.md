@@ -10,6 +10,7 @@ The Android app is this Vue app wrapped with [Capacitor](https://capacitorjs.com
 | Inbox backfill | `MpesaSmsPlugin.backfill` | Reads past messages (`READ_SMS`) from a date you choose. The query asks Android only for the M-Pesa sender. |
 | Local queue | `SmsQueueDb` | Holds M-Pesa messages until they upload, so nothing is lost while you're offline. Rows are deleted once synced. |
 | Sync | `SyncWorker` + `SyncScheduler` | Uploads in batches of 50 when the phone is online, retries with backoff, and runs a 6-hourly safety sync. |
+| Dual SIM | `SimLines` + `InboxLines` | Records which SIM each M-Pesa message arrived on. With one line, everything goes to the account chosen when connecting. Once a second line shows up, each line posts to the account picked for it under **Phone sync → SIM lines**, and a line with no choice waits on the phone rather than going to a guessed account. |
 | Device token | `SyncConfig` | A per-phone token from `POST /api/devices`, encrypted with an Android Keystore key. It can only submit M-Pesa messages; it can't read any data. Revoke it from **Phone sync** in the app. |
 | Parser | backend `internal/mpesa` | The server parses the text, records the transaction and discards the text. Messages it can't read stay on the phone, on the M-Pesa page under "couldn't be read yet", and are tried again automatically. |
 
@@ -101,6 +102,7 @@ Opening the app always triggers a sync.
 - [ ] Send yourself a small amount (or buy KES 10 of airtime). The transaction appears with an **SMS** tag within about a minute.
 - [ ] Turn on airplane mode, do an M-Pesa transaction (or wait for one), then reconnect. It syncs, and **Phone sync** shows "Waiting to sync: 0".
 - [ ] Import the last 7 days twice. The second import records no duplicates.
+- [ ] Dual-SIM phone with M-Pesa on both lines: after a transaction on each, **Phone sync** shows **SIM lines** with both SIMs and their messages waiting. Choose a different M-Pesa account for each; each account then gets only its own line's transactions and balance. Try a Samsung and a Tecno or Infinix if you can, since phones report the SIM differently.
 - [ ] Get an SMS from someone else. Nothing about it appears in the app.
 - [ ] Disconnect the phone in **Phone sync**. New M-Pesa messages stop syncing, and the phone appears under **Connected phones** no more.
 

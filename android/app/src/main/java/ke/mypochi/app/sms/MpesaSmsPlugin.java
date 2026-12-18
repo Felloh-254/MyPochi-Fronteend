@@ -3,7 +3,6 @@ package ke.mypochi.app.sms;
 import android.Manifest;
 import android.content.ContentResolver;
 import android.database.Cursor;
-import android.net.Uri;
 import android.provider.Telephony;
 
 import com.getcapacitor.JSArray;
@@ -17,6 +16,10 @@ import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 
 /**
  * Bridge between the web app and the native M-Pesa SMS capture.
@@ -81,6 +84,7 @@ public class MpesaSmsPlugin extends Plugin {
         SyncScheduler.cancelAll(getContext());
         new SyncConfig(getContext()).clear();
         SmsQueueDb.get(getContext()).clearAll();
+        new SimLines(getContext()).clearAll();
         call.resolve(statusObject());
     }
 
@@ -128,19 +132,18 @@ public class MpesaSmsPlugin extends Plugin {
             int found = 0;
             int queued = 0;
             ContentResolver cr = getContext().getContentResolver();
-            Uri inbox = Telephony.Sms.Inbox.CONTENT_URI;
-            String[] cols = {Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE};
-            // The provider filters by sender before any row reaches the app.
-            String where = "(" + Telephony.Sms.ADDRESS + " = ? OR " + Telephony.Sms.ADDRESS + " = ? OR "
-                    + Telephony.Sms.ADDRESS + " = ?) AND " + Telephony.Sms.DATE + " >= ? AND " + Telephony.Sms.DATE + " <= ?";
+            String where = InboxLines.MPESA_WHERE + " AND " + Telephony.Sms.DATE + " >= ? AND " + Telephony.Sms.DATE + " <= ?";
             String[] args = {"MPESA", "M-PESA", "Mpesa", String.valueOf(from), String.valueOf(to)};
             SmsQueueDb db = SmsQueueDb.get(getContext());
-            try (Cursor c = cr.query(inbox, cols, where, args, Telephony.Sms.DATE + " ASC")) {
+            SimLines lines = new SimLines(getContext());
+            try (Cursor c = InboxLines.query(cr, where, args, Telephony.Sms.DATE + " ASC")) {
                 if (c != null) {
                     while (c.moveToNext()) {
                         if (!MpesaSender.isMpesa(c.getString(0))) continue;
                         found++;
-                        if (db.enqueue(c.getString(1), c.getLong(2))) queued++;
+                        int subId = InboxLines.subId(c);
+                        lines.markSeen(subId);
+                        if (db.enqueue(c.getString(1), c.getLong(2), subId)) queued++;
                     }
                 }
             } catch (SecurityException e) {
@@ -197,6 +200,85 @@ public class MpesaSmsPlugin extends Plugin {
         call.resolve(statusObject());
     }
 
+    /**
+     * The SIM lines M-Pesa messages arrive on, for choosing an account per
+     * line. Each line carries its latest message so the user can tell them
+     * apart; the text is shown on this phone only and never sent.
+     */
+    @PluginMethod
+    public void lines(PluginCall call) {
+        getBridge().execute(() -> {
+            SimLines lines = new SimLines(getContext());
+            Map<Integer, Integer> queued = SmsQueueDb.get(getContext()).queuedByLine();
+            Map<Integer, Long> choices = lines.choices();
+            Map<Integer, InboxLines.Line> inbox = getPermissionState("sms") == PermissionState.GRANTED
+                    ? InboxLines.recent(getContext(), 500)
+                    : new TreeMap<>();
+
+            Set<Integer> ids = new TreeSet<>(lines.seen());
+            ids.addAll(choices.keySet());
+            ids.addAll(queued.keySet());
+            ids.addAll(inbox.keySet());
+
+            JSArray out = new JSArray();
+            int n = 0;
+            for (int subId : ids) {
+                n++;
+                int slot = SimLines.slot(subId);
+                JSObject o = new JSObject();
+                o.put("subId", subId);
+                o.put("slot", slot);
+                String label;
+                if (slot >= 0) label = "SIM " + (slot + 1);
+                else if (subId < 0) label = "SIM not reported";
+                else if (SimLines.slotsKnown()) label = "SIM no longer in this phone";
+                else label = "Line " + n;
+                o.put("label", label);
+                Long choice = choices.get(subId);
+                o.put("choice", choice == null ? "unset" : choice == SimLines.IGNORE ? "ignore" : "account");
+                o.put("accountId", choice != null && choice > 0 ? choice : null);
+                long route = lines.route(subId);
+                Integer q = queued.get(subId);
+                o.put("queued", q == null ? 0 : q);
+                o.put("held", route == SimLines.HOLD && q != null ? q : 0);
+                InboxLines.Line l = inbox.get(subId);
+                if (l != null) {
+                    o.put("recent", l.count);
+                    o.put("sample", l.sample);
+                    o.put("sampleAt", l.sampleAt);
+                }
+                out.put(o);
+            }
+            JSObject res = new JSObject();
+            res.put("multi", lines.multi());
+            res.put("lines", out);
+            call.resolve(res);
+        });
+    }
+
+    /**
+     * Sets where one SIM line's messages go: {subId, accountId} posts to that
+     * account, {subId, ignore: true} drops them on the phone, and
+     * {subId} alone clears the choice.
+     */
+    @PluginMethod
+    public void chooseLine(PluginCall call) {
+        Integer subId = call.getInt("subId");
+        if (subId == null || subId < SimLines.UNKNOWN) {
+            call.reject("subId is required");
+            return;
+        }
+        Long accountId = call.getLong("accountId");
+        boolean ignore = Boolean.TRUE.equals(call.getBoolean("ignore", false));
+        if (!ignore && accountId != null && accountId <= 0) {
+            call.reject("accountId must be positive");
+            return;
+        }
+        new SimLines(getContext()).choose(subId, ignore ? Long.valueOf(SimLines.IGNORE) : accountId);
+        SyncScheduler.syncSoon(getContext());
+        call.resolve(statusObject());
+    }
+
     private JSObject statusObject() {
         SyncConfig cfg = new SyncConfig(getContext());
         SmsQueueDb db = SmsQueueDb.get(getContext());
@@ -207,6 +289,13 @@ public class MpesaSmsPlugin extends Plugin {
         o.put("permission", getPermissionState("sms") == PermissionState.GRANTED ? "granted"
                 : getPermissionState("sms") == PermissionState.DENIED ? "denied" : "prompt");
         o.put("queued", db.count("queue"));
+        SimLines lines = new SimLines(getContext());
+        int held = 0;
+        for (Map.Entry<Integer, Integer> e : db.queuedByLine().entrySet()) {
+            if (lines.route(e.getKey()) == SimLines.HOLD) held += e.getValue();
+        }
+        o.put("held", held);
+        o.put("multiLine", lines.multi());
         o.put("review", db.count("review"));
         o.put("lastSyncAt", cfg.lastSyncAt());
         o.put("lastError", cfg.lastError());
