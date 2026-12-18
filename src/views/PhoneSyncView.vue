@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { api, API_BASE_URL } from '../services/api'
 import { phoneSms, isAndroidApp } from '../native/mpesaSms'
 import { APK_URL } from '../utils/androidApp'
@@ -23,12 +23,20 @@ const phoneName = ref('My phone')
 const range = ref('30')
 const customFrom = ref('')
 const backfillResult = ref(null)
+// Dual-SIM: the SIM lines M-Pesa messages arrive on (see SimLines.java).
+const lineInfo = ref({ multi: false, lines: [] })
 let timer = null
 
 const mpesaAccounts = computed(() => accountsStore.mpesaAccounts)
 const connected = computed(() => status.value?.configured)
 const thisDeviceId = computed(() => Number(localStorage.getItem(DEVICE_KEY)) || null)
 const permission = computed(() => status.value?.permission || 'prompt')
+const deviceAccountId = computed(() => devices.value.find((d) => d.id === thisDeviceId.value)?.account_id)
+// Shown only on phones with more than one line, or once a choice was made.
+const showLines = computed(() => {
+  const lines = lineInfo.value.lines || []
+  return lines.length > 1 || (status.value?.held || 0) > 0 || lines.some((l) => l.choice !== 'unset')
+})
 
 async function refresh() {
   try {
@@ -36,6 +44,45 @@ async function refresh() {
   } catch {
     status.value = null
   }
+}
+
+async function loadLines() {
+  if (!native || !connected.value) return
+  try {
+    lineInfo.value = await phoneSms.lines()
+  } catch {
+    // older app build without dual-SIM support
+  }
+}
+
+// A new line or held messages show up through the status poll.
+watch(() => [connected.value, status.value?.held, status.value?.multiLine], loadLines)
+
+function lineValue(line) {
+  if (line.choice === 'ignore') return 'ignore'
+  return line.choice === 'account' ? String(line.accountId) : ''
+}
+
+async function chooseLine(line, event) {
+  const value = event.target.value
+  if (value === 'ignore' && !confirm(`Stop recording M-Pesa messages from ${line.label}? Its messages waiting on this phone will be deleted.`)) {
+    event.target.value = lineValue(line) // put the menu back
+    return
+  }
+  busy.value = 'line'
+  try {
+    await phoneSms.chooseLine(line.subId, value || null)
+    await Promise.all([refresh(), loadLines()])
+  } catch (e) {
+    addError(e.message || 'Could not save the choice for this SIM.')
+  } finally {
+    busy.value = ''
+  }
+}
+
+function sampleText(text) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim()
+  return t.length > 120 ? `${t.slice(0, 120)}…` : t
 }
 
 async function loadDevices() {
@@ -101,7 +148,7 @@ async function backfill() {
   backfillResult.value = null
   try {
     backfillResult.value = await phoneSms.backfill(from)
-    await refresh()
+    await Promise.all([refresh(), loadLines()])
   } catch (e) {
     addError(e.message || 'Could not read past messages.')
   } finally {
@@ -254,6 +301,45 @@ function accountName(id) {
           SMS permission is off, so new messages are not captured.
           <button class="btn btn-ghost small" @click="allow">Allow again</button>
         </p>
+
+        <div v-if="showLines" class="lines">
+          <h4>SIM lines</h4>
+          <p class="hint">
+            This phone gets M-Pesa messages on more than one SIM. Choose the MyPochi account for each line so their
+            balances stay separate.
+          </p>
+          <p v-if="status.held" class="warn">
+            {{ status.held }} message{{ status.held === 1 ? ' is' : 's are' }} waiting on this phone until you choose an
+            account for {{ status.held === 1 ? 'its' : 'their' }} SIM.
+          </p>
+          <ul>
+            <li v-for="line in lineInfo.lines" :key="line.subId">
+              <div class="line-head">
+                <strong>{{ line.label }}</strong>
+                <span v-if="line.held" class="tag waiting">{{ line.held }} waiting</span>
+              </div>
+              <p v-if="line.sample" class="sample">
+                Latest: “{{ sampleText(line.sample) }}” <span>· {{ when(line.sampleAt) }}</span>
+              </p>
+              <select
+                :value="lineValue(line)"
+                :disabled="busy === 'line'"
+                :aria-label="`Account for ${line.label}`"
+                @change="chooseLine(line, $event)"
+              >
+                <option value="">
+                  {{ lineInfo.multi ? 'Choose an account…' : `Same as this phone (${accountName(deviceAccountId)})` }}
+                </option>
+                <option v-for="a in mpesaAccounts" :key="a.id" :value="String(a.id)">{{ a.name }}</option>
+                <option value="ignore">Don’t record this line</option>
+              </select>
+            </li>
+          </ul>
+          <p v-if="mpesaAccounts.length < 2" class="hint">
+            Each line needs its own M-Pesa account.
+            <router-link to="/accounts">Add another M-Pesa account</router-link> with that line’s balance.
+          </p>
+        </div>
 
         <h4>Import past messages</h4>
         <p class="hint">Optional. Already-recorded transactions are skipped automatically, so it is safe to repeat.</p>
@@ -456,6 +542,49 @@ dd {
 }
 .devices li:last-child {
   border-bottom: none;
+}
+.lines {
+  margin: 4px 0 16px;
+}
+.lines ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lines li {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.line-head {
+  display: flex;
+  align-items: center;
+}
+.sample {
+  font-size: 12px;
+  color: var(--text-soft);
+  margin: 4px 0 8px;
+  overflow-wrap: anywhere;
+}
+.sample span {
+  white-space: nowrap;
+}
+.lines select {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+}
+.tag.waiting {
+  background: #fdecef;
+  color: #a3324a;
 }
 .tag {
   margin-left: 6px;

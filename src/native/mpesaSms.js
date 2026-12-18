@@ -7,7 +7,7 @@ const MpesaSms = registerPlugin('MpesaSms')
 
 export const isAndroidApp = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'
 
-const OFF = { configured: false, enabled: false, permission: 'prompt', queued: 0, review: 0, lastSyncAt: 0, lastError: '', tokenRejected: false }
+const OFF = { configured: false, enabled: false, permission: 'prompt', queued: 0, held: 0, multiLine: false, review: 0, lastSyncAt: 0, lastError: '', tokenRejected: false }
 
 export const phoneSms = {
   async status() {
@@ -34,5 +34,15 @@ export const phoneSms = {
     return isAndroidApp() ? (await MpesaSms.listReview()).items : []
   },
   deleteReview: (id) => MpesaSms.deleteReview({ id }),
+  // Dual-SIM: the SIM lines M-Pesa messages arrive on, each with its choice
+  // ('unset' | 'account' | 'ignore') and latest message (shown, never sent).
+  async lines() {
+    return isAndroidApp() ? MpesaSms.lines() : { multi: false, lines: [] }
+  },
+  // choice: an account id, 'ignore', or null to clear.
+  chooseLine: (subId, choice) =>
+    MpesaSms.chooseLine(
+      choice === 'ignore' ? { subId, ignore: true } : choice ? { subId, accountId: Number(choice) } : { subId },
+    ),
   retryReview: (id) => MpesaSms.retryReview(id == null ? {} : { id }),
 }

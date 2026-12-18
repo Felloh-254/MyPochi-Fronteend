@@ -44,39 +44,62 @@ public class SyncWorker extends Worker {
         SmsQueueDb db = SmsQueueDb.get(getApplicationContext());
 
         db.retryStaleReview();
-        for (int round = 0; round < 80; round++) { // at most 2,000 messages per run
-            List<SmsQueueDb.Item> batch = db.nextBatch(BATCH);
-            if (batch.isEmpty()) break;
-            try {
-                int status = upload(cfg, db, batch);
-                if (status == 401) {
-                    cfg.setTokenRejected();
-                    cfg.setError("This phone was disconnected. Connect it again in the app.");
-                    return Result.failure();
-                }
-                if (status != 200) {
-                    cfg.setError(status == 400
-                            ? "The server could not record these messages. Open the app's M-Pesa inbox for details."
-                            : "Server error " + status + "; will retry.");
+        SimLines lines = new SimLines(getApplicationContext());
+        if (lines.multi()) InboxLines.fillUnknown(getApplicationContext(), db);
+
+        String notice = null; // survives the "synced" reset below
+        int rounds = 0; // at most 80 batches (2,000 messages) per run
+        // Each SIM line goes to its own account; see SimLines.
+        for (int subId : db.queuedByLine().keySet()) {
+            long route = lines.route(subId);
+            if (route == SimLines.HOLD) continue; // waits for the user to choose an account
+            if (route == SimLines.IGNORE) {
+                db.deleteLine(subId);
+                continue;
+            }
+            for (; rounds < 80; rounds++) {
+                List<SmsQueueDb.Item> batch = db.nextBatch(BATCH, subId);
+                if (batch.isEmpty()) break;
+                try {
+                    int status = upload(cfg, db, batch, route);
+                    if (status == 401) {
+                        cfg.setTokenRejected();
+                        cfg.setError("This phone was disconnected. Connect it again in the app.");
+                        return Result.failure();
+                    }
+                    if (status == 404 && route > 0) {
+                        // The account chosen for this SIM was deleted: hold the
+                        // line until the user picks another.
+                        lines.choose(subId, null);
+                        notice = "The account chosen for a SIM no longer exists. Choose another in Phone sync.";
+                        break;
+                    }
+                    if (status != 200) {
+                        cfg.setError(status == 400
+                                ? "The server could not record these messages. Open the app's M-Pesa inbox for details."
+                                : "Server error " + status + "; will retry.");
+                        return Result.retry();
+                    }
+                    if (retryLater) {
+                        cfg.setError("Some messages could not be saved yet; will retry.");
+                        return Result.retry();
+                    }
+                } catch (Exception e) {
+                    cfg.setError("Offline or server unreachable; will retry.");
                     return Result.retry();
                 }
-                if (retryLater) {
-                    cfg.setError("Some messages could not be saved yet; will retry.");
-                    return Result.retry();
-                }
-            } catch (Exception e) {
-                cfg.setError("Offline or server unreachable; will retry.");
-                return Result.retry();
             }
         }
         cfg.markSynced();
+        if (notice != null) cfg.setError(notice);
         return Result.success();
     }
 
     /** Set when the server understood a message but could not save it. */
     private boolean retryLater;
 
-    private int upload(SyncConfig cfg, SmsQueueDb db, List<SmsQueueDb.Item> batch) throws Exception {
+    /** accountId > 0 posts to that account; SimLines.DEFAULT to the phone's own. */
+    private int upload(SyncConfig cfg, SmsQueueDb db, List<SmsQueueDb.Item> batch, long accountId) throws Exception {
         SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
         iso.setTimeZone(TimeZone.getTimeZone("UTC"));
 
@@ -87,7 +110,9 @@ public class SyncWorker extends Worker {
                     .put("body", it.body)
                     .put("received_at", iso.format(new Date(it.receivedAt))));
         }
-        byte[] payload = new JSONObject().put("messages", messages).toString().getBytes(StandardCharsets.UTF_8);
+        JSONObject body = new JSONObject().put("messages", messages);
+        if (accountId > 0) body.put("account_id", accountId);
+        byte[] payload = body.toString().getBytes(StandardCharsets.UTF_8);
 
         HttpURLConnection conn = (HttpURLConnection) new URL(cfg.apiUrl() + "/api/device/mpesa/messages").openConnection();
         try {

@@ -39,9 +39,13 @@ public class MpesaSmsReceiver extends BroadcastReceiver {
         }
         if (bodies.isEmpty()) return;
 
+        // On a dual-SIM phone this says which line the message came to.
+        int subId = SimLines.fromIntent(intent);
+        new SimLines(context).markSeen(subId);
+
         SmsQueueDb db = SmsQueueDb.get(context);
         boolean added = false;
-        for (StringBuilder b : bodies.values()) added |= db.enqueue(b.toString(), receivedAt);
+        for (StringBuilder b : bodies.values()) added |= db.enqueue(b.toString(), receivedAt, subId);
         if (added) SyncScheduler.syncSoon(context);
     }
 }

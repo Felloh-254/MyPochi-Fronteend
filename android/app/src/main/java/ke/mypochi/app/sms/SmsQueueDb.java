@@ -10,7 +10,9 @@ import android.database.sqlite.SQLiteOpenHelper;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Local, app-private store for M-Pesa SMS waiting to be synced ("queue") and
@@ -19,7 +21,7 @@ import java.util.List;
  */
 public class SmsQueueDb extends SQLiteOpenHelper {
     private static final String NAME = "mpesa_sms.db";
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
     private static SmsQueueDb instance;
     private final SharedPreferences prefs;
 
@@ -28,12 +30,15 @@ public class SmsQueueDb extends SQLiteOpenHelper {
         public final String body;
         public final long receivedAt;
         public final String reason;
+        /** SIM line the message arrived on (subscription id), or SimLines.UNKNOWN. */
+        public final int subId;
 
-        Item(long id, String body, long receivedAt, String reason) {
+        Item(long id, String body, long receivedAt, String reason, int subId) {
             this.id = id;
             this.body = body;
             this.receivedAt = receivedAt;
             this.reason = reason;
+            this.subId = subId;
         }
     }
 
@@ -50,13 +55,21 @@ public class SmsQueueDb extends SQLiteOpenHelper {
     @Override
     public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE queue (id INTEGER PRIMARY KEY AUTOINCREMENT, hash TEXT NOT NULL UNIQUE, " +
-                "body TEXT NOT NULL, received_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0)");
+                "body TEXT NOT NULL, received_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, " +
+                "sub_id INTEGER NOT NULL DEFAULT -1)");
         db.execSQL("CREATE TABLE review (id INTEGER PRIMARY KEY AUTOINCREMENT, hash TEXT NOT NULL UNIQUE, " +
-                "body TEXT NOT NULL, received_at INTEGER NOT NULL, reason TEXT NOT NULL DEFAULT '')");
+                "body TEXT NOT NULL, received_at INTEGER NOT NULL, reason TEXT NOT NULL DEFAULT '', " +
+                "sub_id INTEGER NOT NULL DEFAULT -1)");
     }
 
     @Override
-    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {}
+    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        if (oldVersion < 2) {
+            // Messages queued before dual-SIM support have no known SIM.
+            db.execSQL("ALTER TABLE queue ADD COLUMN sub_id INTEGER NOT NULL DEFAULT -1");
+            db.execSQL("ALTER TABLE review ADD COLUMN sub_id INTEGER NOT NULL DEFAULT -1");
+        }
+    }
 
     static String hash(String body, long receivedAt) {
         try {
@@ -74,9 +87,16 @@ public class SmsQueueDb extends SQLiteOpenHelper {
     }
 
     /** Adds a message unless it is already queued or in review. Returns true if added. */
-    public synchronized boolean enqueue(String body, long receivedAt) {
+    public synchronized boolean enqueue(String body, long receivedAt, int subId) {
         String h = hash(body, receivedAt);
         SQLiteDatabase db = getWritableDatabase();
+        if (subId >= 0) {
+            // The same message seen again (live, then from the inbox) may
+            // report its SIM only the second time.
+            String[] args = {String.valueOf(subId), h};
+            db.execSQL("UPDATE queue SET sub_id = ? WHERE hash = ? AND sub_id < 0", args);
+            db.execSQL("UPDATE review SET sub_id = ? WHERE hash = ? AND sub_id < 0", args);
+        }
         try (Cursor c = db.rawQuery("SELECT 1 FROM review WHERE hash = ?", new String[]{h})) {
             if (c.moveToFirst()) return false;
         }
@@ -84,17 +104,50 @@ public class SmsQueueDb extends SQLiteOpenHelper {
         v.put("hash", h);
         v.put("body", body);
         v.put("received_at", receivedAt);
+        v.put("sub_id", subId);
         return db.insertWithOnConflict("queue", null, v, SQLiteDatabase.CONFLICT_IGNORE) != -1;
     }
 
-    public synchronized List<Item> nextBatch(int limit) {
+    /** The next messages to send from one SIM line. */
+    public synchronized List<Item> nextBatch(int limit, int subId) {
         List<Item> out = new ArrayList<>();
         try (Cursor c = getReadableDatabase().rawQuery(
-                "SELECT id, body, received_at FROM queue ORDER BY attempts, received_at, id LIMIT ?",
-                new String[]{String.valueOf(limit)})) {
-            while (c.moveToNext()) out.add(new Item(c.getLong(0), c.getString(1), c.getLong(2), ""));
+                "SELECT id, body, received_at, sub_id FROM queue WHERE sub_id = ? " +
+                        "ORDER BY attempts, received_at, id LIMIT ?",
+                new String[]{String.valueOf(subId), String.valueOf(limit)})) {
+            while (c.moveToNext()) out.add(new Item(c.getLong(0), c.getString(1), c.getLong(2), "", c.getInt(3)));
         }
         return out;
+    }
+
+    /** SIM lines with messages waiting, and how many each has. */
+    public synchronized Map<Integer, Integer> queuedByLine() {
+        Map<Integer, Integer> out = new LinkedHashMap<>();
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT sub_id, COUNT(*) FROM queue GROUP BY sub_id ORDER BY sub_id", null)) {
+            while (c.moveToNext()) out.put(c.getInt(0), c.getInt(1));
+        }
+        return out;
+    }
+
+    /** Queued messages whose SIM was not reported, oldest first. */
+    public synchronized List<Item> unknownLine(int limit) {
+        List<Item> out = new ArrayList<>();
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT id, body, received_at FROM queue WHERE sub_id < 0 ORDER BY received_at LIMIT ?",
+                new String[]{String.valueOf(limit)})) {
+            while (c.moveToNext()) out.add(new Item(c.getLong(0), c.getString(1), c.getLong(2), "", SimLines.UNKNOWN));
+        }
+        return out;
+    }
+
+    public synchronized void setLine(long id, int subId) {
+        getWritableDatabase().execSQL("UPDATE queue SET sub_id = ? WHERE id = ?", new Object[]{subId, id});
+    }
+
+    /** Deletes every queued message from a line the user chose not to record. */
+    public synchronized void deleteLine(int subId) {
+        getWritableDatabase().delete("queue", "sub_id = ?", new String[]{String.valueOf(subId)});
     }
 
     /** Counts a failed send; messages with fewer failures go first. Returns the new count. */
@@ -135,6 +188,7 @@ public class SmsQueueDb extends SQLiteOpenHelper {
             v.put("body", item.body);
             v.put("received_at", item.receivedAt);
             v.put("reason", reason == null ? "" : reason);
+            v.put("sub_id", item.subId);
             db.insertWithOnConflict("review", null, v, SQLiteDatabase.CONFLICT_REPLACE);
             db.delete("queue", "id = ?", new String[]{String.valueOf(item.id)});
             db.setTransactionSuccessful();
@@ -146,8 +200,8 @@ public class SmsQueueDb extends SQLiteOpenHelper {
     public synchronized List<Item> listReview() {
         List<Item> out = new ArrayList<>();
         try (Cursor c = getReadableDatabase().rawQuery(
-                "SELECT id, body, received_at, reason FROM review ORDER BY received_at DESC", null)) {
-            while (c.moveToNext()) out.add(new Item(c.getLong(0), c.getString(1), c.getLong(2), c.getString(3)));
+                "SELECT id, body, received_at, reason, sub_id FROM review ORDER BY received_at DESC", null)) {
+            while (c.moveToNext()) out.add(new Item(c.getLong(0), c.getString(1), c.getLong(2), c.getString(3), c.getInt(4)));
         }
         return out;
     }
@@ -161,8 +215,8 @@ public class SmsQueueDb extends SQLiteOpenHelper {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {
-            db.execSQL("INSERT OR IGNORE INTO queue (hash, body, received_at) " +
-                    "SELECT hash, body, received_at FROM review WHERE id = ?", new Object[]{id});
+            db.execSQL("INSERT OR IGNORE INTO queue (hash, body, received_at, sub_id) " +
+                    "SELECT hash, body, received_at, sub_id FROM review WHERE id = ?", new Object[]{id});
             db.delete("review", "id = ?", new String[]{String.valueOf(id)});
             db.setTransactionSuccessful();
         } finally {
