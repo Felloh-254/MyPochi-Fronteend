@@ -234,6 +234,10 @@ public class MpesaSmsPlugin extends Plugin {
                 else if (SimLines.slotsKnown()) label = "SIM no longer in this phone";
                 else label = "Line " + n;
                 o.put("label", label);
+                // The SIM's own number, where the phone knows it, so the app
+                // can link the line to the M-Pesa account with that number.
+                String number = SimLines.phoneNumber(getContext(), subId);
+                if (number != null) o.put("number", number);
                 Long choice = choices.get(subId);
                 o.put("choice", choice == null ? "unset" : choice == SimLines.IGNORE ? "ignore" : "account");
                 o.put("accountId", choice != null && choice > 0 ? choice : null);
@@ -268,7 +272,12 @@ public class MpesaSmsPlugin extends Plugin {
             call.reject("subId is required");
             return;
         }
-        Long accountId = call.getLong("accountId");
+        // Not call.getLong: org.json parses a small number like 5 as an
+        // Integer, and getLong then returns null, which cleared the choice
+        // instead of saving it.
+        Long accountId = call.getData().has("accountId") && !call.getData().isNull("accountId")
+                ? call.getData().optLong("accountId", 0)
+                : null;
         boolean ignore = Boolean.TRUE.equals(call.getBoolean("ignore", false));
         if (!ignore && accountId != null && accountId <= 0) {
             call.reject("accountId must be positive");

@@ -1,10 +1,12 @@
 package ke.mypochi.app.sms;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.telephony.SubscriptionManager;
+import android.telephony.TelephonyManager;
 
 import org.json.JSONObject;
 
@@ -58,6 +60,36 @@ public final class SimLines {
         } catch (Exception e) {
             return -1;
         }
+    }
+
+    /**
+     * The phone number of a SIM, or null if the phone doesn't know it. Many
+     * SIMs don't store their own number, so this is often null. Uses the
+     * READ_SMS permission the app already has (getLine1Number accepts it),
+     * and on Android 13+ also asks SubscriptionManager, which can read the
+     * number from the network when READ_PHONE_NUMBERS was granted.
+     */
+    @SuppressLint({"MissingPermission", "HardwareIds"}) // failures are caught
+    public static String phoneNumber(Context ctx, int subId) {
+        if (subId < 0) return null;
+        String n = null;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            try {
+                SubscriptionManager sm = ctx.getSystemService(SubscriptionManager.class);
+                if (sm != null) n = sm.getPhoneNumber(subId);
+            } catch (Exception ignored) {
+                // no READ_PHONE_NUMBERS: try the older call below
+            }
+        }
+        if (n == null || n.trim().isEmpty()) {
+            try {
+                TelephonyManager tm = ctx.getSystemService(TelephonyManager.class);
+                if (tm != null) n = tm.createForSubscriptionId(subId).getLine1Number();
+            } catch (Exception ignored) {
+                // not allowed or not available on this phone
+            }
+        }
+        return n == null || n.trim().isEmpty() ? null : n.trim();
     }
 
     /** Whether slot() can tell a removed SIM from an unknown one. */

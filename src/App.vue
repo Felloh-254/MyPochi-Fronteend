@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth'
 import { useUiStore } from './stores/ui'
 import { useMpesaStore } from './stores/mpesa'
+import { useAccountsStore } from './stores/accounts'
 import AppSidebar from './components/AppSidebar.vue'
 import AppTopbar from './components/AppTopbar.vue'
 import AddTransactionModal from './components/AddTransactionModal.vue'
@@ -57,7 +58,22 @@ function retryRouteData() {
 // queued offline goes up promptly. No-op in the browser.
 function nudgeSync() {
   if (isAndroidApp() && auth.isAuthenticated && document.visibilityState === 'visible') {
-    phoneSms.syncNow().catch(() => {})
+    autoLinkSims().finally(() => phoneSms.syncNow().catch(() => {}))
+  }
+}
+
+// Dual-SIM: link SIM lines to the M-Pesa account with the same number, so
+// messages held for a line without an account go up without a visit to
+// Phone sync.
+async function autoLinkSims() {
+  try {
+    const status = await phoneSms.status()
+    if (!status.configured || (!status.multiLine && !status.held)) return
+    const accounts = useAccountsStore()
+    if (!accounts.mpesaAccounts.length) await accounts.fetch()
+    await phoneSms.autoLinkLines(accounts.mpesaAccounts)
+  } catch {
+    // older app build, offline, or nothing to link
   }
 }
 

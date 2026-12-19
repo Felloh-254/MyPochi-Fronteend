@@ -49,14 +49,22 @@ async function refresh() {
 async function loadLines() {
   if (!native || !connected.value) return
   try {
-    lineInfo.value = await phoneSms.lines()
+    const info = await phoneSms.lines()
+    // Link lines to the account with the SIM's number before showing them.
+    if (await phoneSms.autoLinkLines(mpesaAccounts.value, info).catch(() => 0)) {
+      lineInfo.value = await phoneSms.lines()
+      await refresh()
+    } else {
+      lineInfo.value = info
+    }
   } catch {
     // older app build without dual-SIM support
   }
 }
 
 // A new line or held messages show up through the status poll.
-watch(() => [connected.value, status.value?.held, status.value?.multiLine], loadLines)
+// Accounts are in the list too, so lines link once accounts have loaded.
+watch(() => [connected.value, status.value?.held, status.value?.multiLine, mpesaAccounts.value.length], loadLines)
 
 function lineValue(line) {
   if (line.choice === 'ignore') return 'ignore'
@@ -316,6 +324,7 @@ function accountName(id) {
             <li v-for="line in lineInfo.lines" :key="line.subId">
               <div class="line-head">
                 <strong>{{ line.label }}</strong>
+                <span v-if="line.number" class="number">{{ line.number }}</span>
                 <span v-if="line.held" class="tag waiting">{{ line.held }} waiting</span>
               </div>
               <p v-if="line.sample" class="sample">
@@ -562,6 +571,11 @@ dd {
 .line-head {
   display: flex;
   align-items: center;
+}
+.number {
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--text-soft);
 }
 .sample {
   font-size: 12px;
