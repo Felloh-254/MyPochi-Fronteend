@@ -1,14 +1,17 @@
 <script setup>
-import { onBeforeUnmount, onMounted, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth'
 import { useUiStore } from './stores/ui'
 import { useMpesaStore } from './stores/mpesa'
 import { useAccountsStore } from './stores/accounts'
+import { resetUserStores } from './stores/reset'
+import { loadRouteData } from './router'
 import AppSidebar from './components/AppSidebar.vue'
 import AppTopbar from './components/AppTopbar.vue'
 import AddTransactionModal from './components/AddTransactionModal.vue'
 import BottomNav from './components/BottomNav.vue'
+import MoreSheet from './components/MoreSheet.vue'
 import EditTransactionModal from './components/EditTransactionModal.vue'
 import UpdateBanner from './components/UpdateBanner.vue'
 import GetAppBanner from './components/GetAppBanner.vue'
@@ -37,21 +40,49 @@ const router = useRouter()
 const route = useRoute()
 
 
-const handleUnauthorized = (event) => {
-  const message = event.detail?.message || 'Your session has expired. Please sign in again.'
-  auth.handleUnauthorized(message)
-
-  if (router.currentRoute.value.name !== 'unauthorized') {
-    router.replace({ name: 'unauthorized' })
-  }
+// The session ended (token expired, or the server refused it): sign out
+// quietly, clear this user's data, and open sign-in. After signing in again
+// the user is returned to the page they were on.
+function handleUnauthorized() {
+  if (!auth.isAuthenticated) return
+  const current = router.currentRoute.value
+  // On a cold start the router may not have resolved the first page yet;
+  // fall back to the address bar so the user still returns there.
+  const path = current.matched.length
+    ? (current.meta.requiresAuth ? current.fullPath : '')
+    : `${window.location.pathname}${window.location.search}`
+  const redirect = path && !['/', '/dashboard', '/login'].includes(path) ? path : undefined
+  auth.expireSession()
+  resetUserStores()
+  router.replace({ name: 'login', query: redirect ? { redirect } : {} })
 }
 
 function handleSuccess(event) {
   ui.showToast(event.detail?.message || "Activity completed successfully")
 }
 
-function retryRouteData() {
-  window.location.reload()
+const retrying = ref(false)
+async function retryRouteData() {
+  if (retrying.value) return
+  retrying.value = true
+  try {
+    await loadRouteData()
+  } finally {
+    retrying.value = false
+  }
+}
+
+// Coming back online retries a page that failed because the phone was offline.
+function handleOnline() {
+  if (ui.routeDataError?.code === 'offline') retryRouteData()
+}
+
+// Timers stop while a phone sleeps, so check the session whenever the app
+// comes back to the foreground, before anything else runs.
+function handleVisibility() {
+  if (document.visibilityState !== 'visible') return
+  if (auth.checkExpiry()) return
+  nudgeSync()
 }
 
 // In the Android app, nudge a sync whenever the app is opened so anything
@@ -80,7 +111,9 @@ async function autoLinkSims() {
 onMounted(() => {
   window.addEventListener('auth:unauthorized', handleUnauthorized)
   window.addEventListener("app:success", handleSuccess)
-  document.addEventListener('visibilitychange', nudgeSync)
+  window.addEventListener('online', handleOnline)
+  document.addEventListener('visibilitychange', handleVisibility)
+  auth.watchExpiry()
   // Background sync keeps its own copy of the API address; refresh it first.
   phoneSms.updateApiUrl(API_BASE_URL).catch(() => {}).finally(nudgeSync)
 })
@@ -88,7 +121,8 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('auth:unauthorized', handleUnauthorized)
   window.removeEventListener("app:success", handleSuccess)
-  document.removeEventListener('visibilitychange', nudgeSync)
+  window.removeEventListener('online', handleOnline)
+  document.removeEventListener('visibilitychange', handleVisibility)
 })
 </script>
 
@@ -103,9 +137,11 @@ onBeforeUnmount(() => {
       <ErrorAlert
         v-if="ui.routeDataError"
         class="route-error no-print"
+        :title="ui.routeDataError.code === 'offline' ? 'No connection' : `Couldn't load this page`"
         :message="ui.routeDataError.message"
-        type="error"
-        :action="{ label: 'Retry', handler: retryRouteData }"
+        :type="ui.routeDataError.code === 'offline' ? 'warning' : 'error'"
+        :icon="ui.routeDataError.code === 'offline' ? 'wifiOff' : undefined"
+        :action="{ label: retrying ? 'Trying…' : 'Try again', handler: retryRouteData, busy: retrying }"
         @dismiss="ui.clearRouteDataError()"
       />
       <main class="content">
@@ -115,6 +151,7 @@ onBeforeUnmount(() => {
       </main>
     </div>
     <BottomNav />
+    <MoreSheet />
   </div>
   <router-view v-else v-slot="{ Component, route }">
     <component :is="Component" :key="route.fullPath" />
@@ -153,6 +190,8 @@ onBeforeUnmount(() => {
     padding: 4px 16px calc(96px + env(safe-area-inset-bottom));
   }
 }
+.route-error { margin: 12px 36px 4px; }
+@media (max-width: 760px) { .route-error { margin: 10px 16px 4px; } }
 .app-toast {
   position: fixed;
   z-index: 2000;

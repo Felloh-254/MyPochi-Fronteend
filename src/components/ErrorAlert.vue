@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import Icon from './Icon.vue'
 
 const props = defineProps({
@@ -7,9 +7,19 @@ const props = defineProps({
     type: String,
     required: true,
   },
+  // Optional bold first line, e.g. "Couldn't load this page".
+  title: {
+    type: String,
+    default: '',
+  },
   type: {
     type: String,
     default: 'error', // 'error', 'warning', 'info'
+  },
+  // Overrides the icon chosen from `type`.
+  icon: {
+    type: String,
+    default: undefined,
   },
   dismissible: {
     type: Boolean,
@@ -17,12 +27,14 @@ const props = defineProps({
   },
   action: {
     type: Object,
-    default: null, // { label: 'Retry', handler: () => {} }
+    default: null, // { label: 'Try again', handler: () => {}, busy: false }
   },
 })
 
 const emit = defineEmits(['dismiss'])
 const dismissed = ref(false)
+
+const iconName = computed(() => props.icon || { error: 'alertCircle', warning: 'alertTriangle', info: 'info' }[props.type] || 'alertCircle')
 
 function handleDismiss() {
   dismissed.value = true
@@ -30,164 +42,174 @@ function handleDismiss() {
 }
 
 function handleAction() {
-  if (props.action?.handler) {
-    props.action.handler()
-  }
+  if (props.action?.busy) return
+  props.action?.handler?.()
 }
 </script>
 
 <template>
-  <div v-if="!dismissed" :class="['error-alert', type]" role="alert">
-    <div class="alert-content">
-      <div class="alert-icon">
-        <Icon :name="type === 'error' ? 'alertCircle' : type === 'warning' ? 'alertTriangle' : 'info'" size="18" />
-      </div>
-      <div class="alert-message">
-        <p class="alert-text">{{ message }}</p>
-      </div>
-      <div class="alert-actions">
-        <button v-if="action" class="btn-action" @click="handleAction">
-          {{ action.label }}
-        </button>
-        <button v-if="dismissible" class="btn-dismiss" @click="handleDismiss" aria-label="Dismiss alert">
-          <Icon name="x" size="16" />
-        </button>
-      </div>
+  <div
+    v-if="!dismissed"
+    :class="['error-alert', type]"
+    :role="type === 'error' ? 'alert' : 'status'"
+    :aria-live="type === 'error' ? 'assertive' : 'polite'"
+  >
+    <span class="alert-icon" aria-hidden="true">
+      <Icon :name="iconName" size="18" />
+    </span>
+    <div class="alert-body">
+      <p v-if="title" class="alert-title">{{ title }}</p>
+      <p class="alert-text">{{ message }}</p>
+      <button
+        v-if="action"
+        type="button"
+        class="btn-action"
+        :disabled="action.busy"
+        :aria-busy="action.busy || undefined"
+        @click="handleAction"
+      >
+        <span v-if="action.busy" class="action-spinner" aria-hidden="true"></span>
+        {{ action.label }}
+      </button>
     </div>
+    <button v-if="dismissible" type="button" class="btn-dismiss" aria-label="Dismiss" @click="handleDismiss">
+      <Icon name="x" size="16" />
+    </button>
   </div>
 </template>
 
 <style scoped>
 .error-alert {
+  --tone: var(--rose);
+  --tone-bg: #fff4f5;
+  --tone-line: #f9c9d0;
+  --tone-ink: #8a2c3b;
+  position: relative;
   display: flex;
+  align-items: flex-start;
   gap: 12px;
-  padding: 14px 16px;
-  border-radius: 12px;
-  border: 1px solid;
-  background: #fde8eb;
-  border-color: #f5a6b4;
-  animation: slideInDown 0.3s ease-out;
+  padding: 14px 8px 14px 14px;
+  border: 1px solid var(--tone-line);
+  border-radius: 14px;
+  background: var(--tone-bg);
+  box-shadow: 0 6px 18px rgba(20, 20, 43, 0.05);
+  animation: alert-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .error-alert.warning {
-  background: #fff7e6;
-  border-color: #f5d99a;
+  --tone: #d98a0b;
+  --tone-bg: #fffaf0;
+  --tone-line: #f6dca8;
+  --tone-ink: #7a4f0a;
 }
 
 .error-alert.info {
-  background: #e8f5ff;
-  border-color: #a6d9f5;
+  --tone: var(--violet-deep);
+  --tone-bg: #f6f5ff;
+  --tone-line: #dcd8fb;
+  --tone-ink: #3e3592;
 }
 
-@keyframes slideInDown {
-  from {
-    opacity: 0;
-    transform: translateY(-12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.alert-content {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 44px;
+@keyframes alert-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .alert-icon {
   flex-shrink: 0;
-  color: var(--rose);
-  display: flex;
-  align-items: center;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
 }
 
-.error-alert.warning .alert-icon {
-  color: var(--amber);
-}
-
-.error-alert.info .alert-icon {
-  color: var(--teal);
-}
-
-.alert-message {
+.alert-body {
   flex: 1;
   min-width: 0;
+  padding-top: 1px;
+}
+
+.alert-title {
+  margin: 0 0 2px;
+  color: var(--tone-ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
 }
 
 .alert-text {
   margin: 0;
+  color: var(--tone-ink);
   font-size: 13px;
-  font-weight: 500;
-  color: #8a3a47;
-  line-height: 1.4;
+  line-height: 1.5;
+  opacity: 0.92;
+  overflow-wrap: anywhere;
 }
 
-.error-alert.warning .alert-text {
-  color: #8a6420;
-}
-
-.error-alert.info .alert-text {
-  color: #2a5a7a;
-}
-
-.alert-actions {
-  display: flex;
-  gap: 8px;
-  flex-shrink: 0;
-  align-items: center;
+.alert-title + .alert-text {
+  opacity: 0.85;
 }
 
 .btn-action {
-  padding: 6px 12px;
-  border: none;
-  border-radius: 6px;
-  background: var(--rose);
-  color: white;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-
-.btn-action:hover {
-  background: #e64558;
-}
-
-.error-alert.warning .btn-action {
-  background: var(--amber);
-}
-
-.error-alert.warning .btn-action:hover {
-  background: #d89410;
-}
-
-.error-alert.info .btn-action {
-  background: var(--teal);
-}
-
-.error-alert.info .btn-action:hover {
-  background: #23b8a8;
-}
-
-.btn-dismiss {
-  padding: 4px;
-  border: none;
-  background: none;
-  color: var(--text-faint);
-  cursor: pointer;
-  border-radius: 4px;
-  transition: background 0.2s ease, color 0.2s ease;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  margin-top: 10px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 10px;
+  background: var(--tone);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  transition: filter 0.15s ease, transform 0.15s ease;
 }
 
-.btn-dismiss:hover {
-  background: rgba(0, 0, 0, 0.08);
-  color: var(--text);
+.btn-action:hover:not(:disabled) { filter: brightness(0.95); }
+.btn-action:active:not(:disabled) { transform: scale(0.97); }
+.btn-action:disabled { opacity: 0.75; cursor: progress; }
+
+.action-spinner {
+  width: 13px;
+  height: 13px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* 40px+ hit area for thumbs, visually small. */
+.btn-dismiss {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -6px 0 -6px -4px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--tone-ink);
+  opacity: 0.55;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-dismiss:hover,
+.btn-dismiss:active {
+  opacity: 1;
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+}
+
+@media (max-width: 640px) {
+  .btn-action {
+    min-height: 40px;
+    padding: 0 16px;
+  }
 }
 </style>

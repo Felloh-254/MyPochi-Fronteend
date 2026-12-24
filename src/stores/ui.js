@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 export const useUiStore = defineStore('ui', {
   state: () => ({
     mobileNavOpen: false,
+    moreSheetOpen: false, // phone "More" menu (MoreSheet)
     sidebarCollapsed: false,
     txnModalOpen: false,
     editingTxn: null, // transaction shown in the edit sheet

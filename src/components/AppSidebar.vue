@@ -3,6 +3,7 @@ import { useRoute } from 'vue-router'
 import { useUiStore } from '../stores/ui'
 import { useMpesaStore } from '../stores/mpesa'
 import Icon from './Icon.vue'
+import SignOutButton from './SignOutButton.vue'
 import logo from '../assets/Logo.png'
 
 const route = useRoute()
@@ -96,6 +97,18 @@ const navGroups = [
         </router-link>
       </div>
     </nav>
+
+    <SignOutButton v-if="!ui.sidebarCollapsed" theme="dark" class="sidebar-signout" />
+    <button
+      v-else
+      type="button"
+      class="nav-item sidebar-signout-icon"
+      title="Sign out"
+      aria-label="Sign out"
+      @click="ui.sidebarCollapsed = false"
+    >
+      <Icon name="logout" />
+    </button>
   </aside>
 
   <div v-if="ui.mobileNavOpen" class="sidebar-backdrop" @click="ui.mobileNavOpen = false"></div>
@@ -280,10 +293,28 @@ const navGroups = [
 .sidebar.collapsed .nav-item span {
   display: none;
 }
+.sidebar-signout,
+.sidebar-signout-icon {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #2c2c55;
+}
+.sidebar-signout-icon {
+  justify-content: center;
+  border-radius: 0;
+}
 .sidebar-backdrop {
   position: fixed;
   inset: 0;
   z-index: -1;
+}
+
+/* Short laptop screens: tighter rows so every page and Sign out fit without scrolling. */
+@media (min-width: 761px) and (max-height: 880px) {
+  .brand { padding-bottom: 14px; }
+  .nav-item { padding-top: 7px; padding-bottom: 7px; }
+  .nav-group + .nav-group { margin-top: 4px; }
+  .nav-group-title { padding-top: 4px; padding-bottom: 2px; }
 }
 
 @media (max-width: 760px) {

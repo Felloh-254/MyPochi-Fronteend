@@ -1,7 +1,7 @@
 <script setup>
 import { useAuthStore } from '../stores/auth'
 import { useBudgetsStore } from '../stores/budgets'
-import { useRouter } from 'vue-router'
+import SignOutButton from '../components/SignOutButton.vue'
 import { APK_URL, APP_VERSION } from '../utils/androidApp'
 import { isAndroidApp } from '../native/mpesaSms'
 
@@ -9,12 +9,7 @@ const inApp = isAndroidApp()
 
 const auth = useAuthStore()
 const budgetsStore = useBudgetsStore()
-const router = useRouter()
 
-function signOut() {
-  auth.logout()
-  router.push('/login')
-}
 </script>
 
 <template>
@@ -59,11 +54,21 @@ function signOut() {
       </div>
     </div>
 
-    <button class="btn btn-ghost content-enter content-enter--delay-2" style="align-self: flex-start" @click="signOut">Sign out</button>
+    <div class="signout-row content-enter content-enter--delay-2">
+      <SignOutButton />
+    </div>
   </div>
 </template>
 
 <style scoped>
+.signout-row {
+  max-width: 360px;
+}
+@media (max-width: 760px) {
+  .signout-row {
+    max-width: none;
+  }
+}
 .app-link {
   text-decoration: none;
   padding: 6px 12px;

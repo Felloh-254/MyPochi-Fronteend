@@ -8,6 +8,7 @@ import { useSummaryStore } from '../stores/summary'
 import { useTransactionsStore } from '../stores/transactions'
 import { useUiStore } from '../stores/ui'
 import { useMpesaStore } from '../stores/mpesa'
+import { resetUserStores } from '../stores/reset'
 
 const routeLoaders = {
   accounts: () => Promise.all([useAccountsStore().fetch(), useTransactionsStore().fetch()]),
@@ -49,12 +50,8 @@ const routes = [
     component: () => import('../views/LoginView.vue'),
     meta: { title: 'Sign in' },
   },
-  {
-    path: '/unauthorized',
-    name: 'unauthorized',
-    component: () => import('../views/UnauthorizedView.vue'),
-    meta: { title: 'Unauthorized' },
-  },
+  // Old links to the former "Unauthorized" page land on sign-in instead.
+  { path: '/unauthorized', redirect: '/login' },
   {
     path: '/dashboard',
     name: 'dashboard',
@@ -147,43 +144,53 @@ const router = createRouter({
   routes,
 })
 
+// Only in-app paths are followed after sign-in, never another site.
+export function safeRedirect(value) {
+  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : '/dashboard'
+}
+
 router.beforeEach((to) => {
   const auth = useAuthStore()
 
-  if (to.name === 'unauthorized') {
-    return true
+  // An expired token is caught here, before the screen opens, so the user
+  // goes straight to sign-in instead of seeing a page full of failed loads.
+  if (auth.isAuthenticated && auth.isExpired()) {
+    auth.expireSession()
+    resetUserStores()
   }
 
   if (to.meta.requiresAuth && !auth.isAuthenticated) {
-    return { name: 'login', query: { redirect: to.fullPath } }
+    const query = to.fullPath && to.fullPath !== '/' && to.fullPath !== '/dashboard' ? { redirect: to.fullPath } : {}
+    return { name: 'login', query }
   }
 
   if (to.name === 'login' && auth.isAuthenticated) {
-    return { name: 'dashboard' }
+    return safeRedirect(to.query.redirect)
   }
 })
 
-router.afterEach((to) => {
+// Loads the data a page needs; App's "Try again" calls it for the current page.
+export function loadRouteData(to = router.currentRoute.value) {
   const ui = useUiStore()
   ui.clearRouteDataError()
 
-  if (!to.meta.requiresAuth || !authIsAuthenticated()) return
+  if (!to.meta.requiresAuth || !useAuthStore().isAuthenticated) return Promise.resolve()
 
   const load = routeLoaders[to.meta.loadData]
-  if (load) {
-    load().catch((error) => {
-      ui.setRouteDataError({
-        status: error?.status || 0,
-        message: error?.status === 404
-          ? 'This page data endpoint was not found (404). Check that the backend route is available.'
-          : error?.message || 'Could not load this page data.',
-      })
+  if (!load) return Promise.resolve()
+  return load().catch((error) => {
+    // A session that ended is handled by App (back to sign-in), not shown here.
+    if (error?.code === 'session_expired') return
+    ui.setRouteDataError({
+      status: error?.status || 0,
+      code: error?.code || 'request',
+      message: error?.message || "We couldn't load this page.",
     })
-  }
-})
-
-function authIsAuthenticated() {
-  return useAuthStore().isAuthenticated
+  })
 }
+
+router.afterEach((to) => {
+  loadRouteData(to)
+})
 
 export default router

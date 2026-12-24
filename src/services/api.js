@@ -4,11 +4,55 @@ const BASE_URL = import.meta.env.VITE_API_URL
 export const API_BASE_URL = BASE_URL
 
 export class ApiError extends Error {
-  constructor(message, status) {
+  // `code` lets the UI react without parsing text: 'offline', 'session_expired',
+  // 'forbidden', 'not_found', 'server', or 'request' for anything else.
+  constructor(message, status, code = 'request') {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.code = code
   }
+}
+
+// Several requests usually fail together when a session ends (a page loads
+// 3-4 things at once). Only the first one signals the app; the flag is reset
+// when a new session starts.
+let sessionEndSignalled = false
+export function resetSessionSignal() {
+  sessionEndSignalled = false
+}
+
+function signalSessionEnded(reason = 'expired') {
+  if (sessionEndSignalled) return
+  sessionEndSignalled = true
+  window.dispatchEvent(new CustomEvent('auth:unauthorized', { detail: { reason } }))
+}
+
+// Server messages are short and lower-case ("not found"); known ones are
+// rewritten into plain sentences, the rest are capitalised as they are.
+const knownMessages = {
+  'invalid email or password': "That email and password don't match. Check them and try again.",
+  'email already registered': 'An account with this email already exists. Try signing in instead.',
+  'not found': "We couldn't find that. It may have been deleted.",
+  forbidden: "You don't have access to this.",
+}
+
+function sentence(text) {
+  const t = String(text || '').trim()
+  if (!t) return ''
+  const s = t.charAt(0).toUpperCase() + t.slice(1)
+  return /[.!?]$/.test(s) ? s : `${s}.`
+}
+
+function friendlyError(status, serverMessage) {
+  const known = knownMessages[String(serverMessage || '').trim().toLowerCase()]
+  if (known) return { message: known, code: status === 404 ? 'not_found' : status === 403 ? 'forbidden' : 'request' }
+  if (status === 403) return { message: "You don't have access to this.", code: 'forbidden' }
+  if (status === 404) return { message: "We couldn't find that. It may have been moved or deleted.", code: 'not_found' }
+  if (status === 413) return { message: 'That file is too large to upload. Try a smaller one.', code: 'request' }
+  if (status === 429) return { message: 'Too many attempts. Wait a moment and try again.', code: 'request' }
+  if (status >= 500) return { message: 'Something went wrong on our side. Please try again in a moment.', code: 'server' }
+  return { message: sentence(serverMessage) || 'Something went wrong. Please try again.', code: 'request' }
 }
 
 // `notify: false` suppresses the global success toast, e.g. for bulk imports
@@ -16,10 +60,8 @@ export class ApiError extends Error {
 async function request(path, { method = 'GET', body, auth = true, idempotencyKey, notify = true } = {}) {
   const isFormData = typeof FormData !== 'undefined' && body instanceof FormData
   const headers = isFormData ? {} : { 'Content-Type': 'application/json' }
-  if (auth) {
-    const token = localStorage.getItem('mypochi_token')
-    if (token) headers.Authorization = `Bearer ${token}`
-  }
+  const token = auth ? localStorage.getItem('mypochi_token') : null
+  if (token) headers.Authorization = `Bearer ${token}`
 
   if (idempotencyKey) {
     headers['Idempotency-Key'] = idempotencyKey
@@ -32,26 +74,27 @@ async function request(path, { method = 'GET', body, auth = true, idempotencyKey
       headers,
       body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
     })
-  } catch (networkErr) {
-    throw new ApiError(`Could not reach the API at ${BASE_URL}`, 0)
+  } catch {
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false
+    throw new ApiError(
+      offline
+        ? "You're offline. Check your internet connection and try again."
+        : "We couldn't reach MyPochi. Check your connection and try again.",
+      0,
+      'offline',
+    )
   }
 
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.removeItem('mypochi_token')
-      localStorage.removeItem('mypochi_user')
-      window.dispatchEvent(
-        new CustomEvent('auth:unauthorized', {
-          detail: {
-            status: res.status,
-            message: data.error || 'Your session has expired. Please sign in again.',
-          },
-        }),
-      )
+    // A 401 on a signed-in request means the session is over. A 401 from the
+    // sign-in form itself is just a wrong password and is reported as such.
+    if (res.status === 401 && token) {
+      signalSessionEnded('expired')
+      throw new ApiError('Your session has ended. Please sign in again.', 401, 'session_expired')
     }
-
-    throw new ApiError(data.error || `Request failed (${res.status})`, res.status)
+    const { message, code } = friendlyError(res.status, data.error)
+    throw new ApiError(message, res.status, code)
   }
   if (notify && method !== "GET" && !path.startsWith("/api/auth/")) {
     const segment = path.split("?")[0].split("/").filter(Boolean).at(1)

@@ -1,16 +1,49 @@
 <script setup>
+import { onBeforeUnmount, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useUiStore } from '../stores/ui'
 import { useNotificationsStore } from '../stores/notifications'
 import Icon from './Icon.vue'
 import NotificationsPanel from './NotificationsPanel.vue'
+import SignOutButton from './SignOutButton.vue'
 import logo from '../assets/Logo.png'
 
 const route = useRoute()
 const auth = useAuthStore()
 const ui = useUiStore()
 const notifications = useNotificationsStore()
+
+// The avatar is the account button. Phones get the "More" sheet (account,
+// every page, sign out); larger screens get a small menu under the avatar.
+const menuOpen = ref(false)
+const menuEl = ref(null)
+
+function onAvatar() {
+  if (window.matchMedia('(max-width: 760px)').matches) {
+    ui.moreSheetOpen = true
+    return
+  }
+  menuOpen.value ? closeMenu() : openMenu()
+}
+
+function onOutside(event) {
+  if (menuEl.value && !menuEl.value.contains(event.target)) closeMenu()
+}
+function onKey(event) {
+  if (event.key === 'Escape') closeMenu()
+}
+function openMenu() {
+  menuOpen.value = true
+  document.addEventListener('pointerdown', onOutside)
+  document.addEventListener('keydown', onKey)
+}
+function closeMenu() {
+  menuOpen.value = false
+  document.removeEventListener('pointerdown', onOutside)
+  document.removeEventListener('keydown', onKey)
+}
+onBeforeUnmount(closeMenu)
 
 const todayLabel = new Date().toLocaleDateString('en-US', {
   weekday: 'long',
@@ -40,7 +73,15 @@ const todayLabel = new Date().toLocaleDateString('en-US', {
         <Icon name="bell" size="17" />
         <span v-if="notifications.count" class="bell-badge">{{ notifications.count }}</span>
       </button>
-      <div class="profile-chip">
+      <div ref="menuEl" class="profile-wrap">
+      <button
+        type="button"
+        class="profile-chip"
+        aria-haspopup="true"
+        :aria-expanded="menuOpen || ui.moreSheetOpen"
+        aria-label="Your account"
+        @click="onAvatar"
+      >
         <img
           v-if="auth.user?.avatar || auth.user?.avatar_url || auth.user?.picture"
           :src="auth.user.avatar || auth.user.avatar_url || auth.user.picture"
@@ -52,6 +93,23 @@ const todayLabel = new Date().toLocaleDateString('en-US', {
           <strong>{{ auth.user?.name || 'User' }}</strong>
           <span>{{ auth.user?.email }}</span>
         </div>
+        <Icon name="chevronRight" size="14" class="profile-caret" />
+      </button>
+      <Transition name="menu">
+        <div v-if="menuOpen" class="account-menu" role="menu">
+          <div class="account-menu-head">
+            <strong>{{ auth.user?.name || 'Your account' }}</strong>
+            <span>{{ auth.user?.email }}</span>
+          </div>
+          <router-link to="/settings" class="account-menu-item" role="menuitem" @click="closeMenu">
+            <Icon name="settings" size="16" /> Settings
+          </router-link>
+          <router-link to="/phone-sync" class="account-menu-item" role="menuitem" @click="closeMenu">
+            <Icon name="mobile" size="16" /> Phone sync
+          </router-link>
+          <div class="account-menu-foot"><SignOutButton /></div>
+        </div>
+      </Transition>
       </div>
     </div>
     <NotificationsPanel v-if="ui.notificationsPanelOpen" />
@@ -81,13 +139,72 @@ const todayLabel = new Date().toLocaleDateString('en-US', {
 .bell-btn:hover {
   color: var(--text);
 }
+.profile-wrap {
+  position: relative;
+}
 .profile-chip {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding-left: 4px;
-  border-left: 1px solid var(--line);
+  padding: 4px 8px 4px 4px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  text-align: left;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
+.profile-chip:hover,
+.profile-chip[aria-expanded='true'] {
+  border-color: var(--line);
+  background: #fff;
+}
+.profile-caret {
+  color: var(--text-faint);
+  transform: rotate(90deg);
+  transition: transform 0.15s ease;
+}
+.profile-chip[aria-expanded='true'] .profile-caret {
+  transform: rotate(-90deg);
+}
+.account-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  width: 260px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 16px 40px rgba(20, 20, 43, 0.14);
+}
+.account-menu-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 6px;
+}
+.account-menu-head strong { font-size: 14px; color: var(--text); }
+.account-menu-head span { overflow: hidden; font-size: 12px; color: var(--text-soft); text-overflow: ellipsis; white-space: nowrap; }
+.account-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 9px;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.account-menu-item:hover { background: var(--canvas); }
+.account-menu-item svg { color: var(--text-soft); }
+.account-menu-foot { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.account-menu-foot :deep(.sign-out-btn) { min-height: 42px; font-size: 14px; }
+.menu-enter-active, .menu-leave-active { transition: opacity 0.15s ease, transform 0.15s ease; }
+.menu-enter-from, .menu-leave-to { opacity: 0; transform: translateY(-4px); }
 .profile-avatar {
   width: 34px;
   height: 34px;
@@ -236,8 +353,32 @@ const todayLabel = new Date().toLocaleDateString('en-US', {
     display: none;
   }
   .profile-chip {
-    border-left: 0;
-    padding-left: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .profile-chip:hover,
+  .profile-chip[aria-expanded='true'] {
+    background: none;
+  }
+  .profile-caret {
+    display: none;
+  }
+  /* 44px touch target around the 36px avatar. */
+  .profile-avatar {
+    width: 36px;
+    height: 36px;
+    box-shadow: 0 0 0 4px var(--canvas), 0 0 0 5px var(--line);
+  }
+  .profile-wrap {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .bell-btn {
+    padding: 10px;
+    border-radius: 12px;
   }
 }
 </style>
