@@ -30,7 +30,7 @@ const complete = computed(() => isGoalComplete(props.goal))
 
     <div class="ring-row">
       <svg viewBox="0 0 64 64" class="ring">
-        <circle cx="32" cy="32" r="27" fill="none" stroke="var(--canvas)" stroke-width="7" />
+        <circle cx="32" cy="32" r="27" fill="none" stroke="var(--surface-3)" stroke-width="7" />
         <circle
           class="ring-progress"
           cx="32"
@@ -91,7 +91,7 @@ const complete = computed(() => isGoalComplete(props.goal))
   border-radius: 6px;
 }
 .icon-btn:hover {
-  background: var(--canvas);
+  background: var(--surface-2);
   color: var(--rose);
 }
 .ring-row {

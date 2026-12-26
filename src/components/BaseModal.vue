@@ -144,9 +144,9 @@ onBeforeUnmount(() => {
   right: 0;
   height: 100vh;
   height: 100dvh;
-  background: rgba(20, 20, 43, 0.48);
-  -webkit-backdrop-filter: blur(5px);
-  backdrop-filter: blur(5px);
+  background: var(--overlay);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -162,12 +162,12 @@ onBeforeUnmount(() => {
   flex-direction: column;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 16px;
-  width: min(520px, 100%);
+  border-radius: 22px;
+  width: min(540px, 100%);
   min-width: 0;
   max-height: 100%;
   overflow: hidden;
-  box-shadow: 0 20px 56px rgba(20, 20, 43, 0.2), 0 3px 10px rgba(20, 20, 43, 0.05);
+  box-shadow: var(--shadow-lg);
   animation: modal-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .modal-head {
@@ -182,7 +182,7 @@ onBeforeUnmount(() => {
 }
 .modal-head.scrolled {
   border-bottom-color: var(--line);
-  box-shadow: 0 6px 12px -10px rgba(20, 20, 43, 0.25);
+  box-shadow: 0 6px 12px -10px rgba(0, 0, 0, 0.3);
 }
 .modal-head h3 {
   font-size: 20px;
@@ -228,7 +228,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--canvas);
+  background: var(--surface-2);
   border: 1px solid var(--line);
   color: var(--text-faint);
   padding: 0;
@@ -246,7 +246,7 @@ onBeforeUnmount(() => {
   opacity: 0.5;
 }
 .icon-btn:disabled:hover {
-  background: var(--canvas);
+  background: var(--surface-2);
   border-color: var(--line);
   color: var(--text-faint);
 }
@@ -316,9 +316,9 @@ onBeforeUnmount(() => {
   .modal {
     width: 100%;
     border-bottom: 0;
-    border-radius: 20px 20px 0 0;
-    box-shadow: 0 -12px 40px rgba(20, 20, 43, 0.18);
-    animation: sheet-in 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    border-radius: 24px 24px 0 0;
+    box-shadow: var(--shadow-lg);
+    animation: sheet-in 0.38s cubic-bezier(0.22, 1, 0.36, 1);
   }
   /* Grab handle — decorative, signals a sheet. */
   .modal::before {
@@ -330,7 +330,7 @@ onBeforeUnmount(() => {
     height: 4px;
     margin-left: -18px;
     border-radius: 4px;
-    background: var(--line);
+    background: var(--line-strong);
   }
   .modal-head {
     padding-top: 22px;

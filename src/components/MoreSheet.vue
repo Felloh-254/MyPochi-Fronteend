@@ -149,7 +149,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(20, 20, 43, 0.45);
+  background: var(--overlay);
 }
 
 .more-sheet {
@@ -160,7 +160,7 @@ onBeforeUnmount(() => {
   max-height: calc(100dvh - 48px);
   border-radius: 24px 24px 0 0;
   background: var(--canvas);
-  box-shadow: 0 -12px 40px rgba(20, 20, 43, 0.18);
+  box-shadow: var(--shadow-lg);
   outline: none;
 }
 
@@ -169,7 +169,7 @@ onBeforeUnmount(() => {
   height: 5px;
   margin: 10px auto 0;
   border-radius: 99px;
-  background: #d5d5e3;
+  background: var(--line-strong);
 }
 
 .more-head {
@@ -224,9 +224,9 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   border: 0;
   border-radius: 50%;
-  background: #fff;
+  background: var(--card);
   color: var(--text-soft);
-  box-shadow: 0 1px 3px rgba(20, 20, 43, 0.08);
+  box-shadow: var(--shadow-sm);
 }
 
 .more-body {
@@ -260,7 +260,7 @@ onBeforeUnmount(() => {
   padding: 10px 10px 10px 10px;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: #fff;
+  background: var(--card);
   color: var(--text);
   text-decoration: none;
   transition: transform 0.12s ease, border-color 0.15s ease;
@@ -275,25 +275,25 @@ onBeforeUnmount(() => {
   height: 38px;
   border-radius: 11px;
   color: var(--tone);
-  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
 }
 .tile-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .tile-text strong { font-size: 14.5px; font-weight: 700; line-height: 1.25; }
 .tile-text small { color: var(--text-soft); font-size: 12px; line-height: 1.3; }
 
 .tone-violet { --tone: var(--violet-deep); }
-.tone-teal { --tone: #0f9f8f; }
-.tone-mint { --tone: #23a35a; }
-.tone-amber { --tone: #d98a0b; }
-.tone-rose { --tone: #d9455a; }
-.tone-slate { --tone: #55557a; }
+.tone-teal { --tone: var(--teal); }
+.tone-mint { --tone: var(--mint); }
+.tone-amber { --tone: var(--amber); }
+.tone-rose { --tone: var(--rose); }
+.tone-slate { --tone: var(--text-soft); }
 
 .more-signout { margin-top: 18px; }
 
 .more-enter-active, .more-leave-active { transition: background 0.25s ease; }
 .more-enter-active .more-sheet { animation: sheet-up 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
 .more-leave-active .more-sheet { animation: sheet-up 0.2s ease-in reverse; }
-.more-enter-from, .more-leave-to { background: rgba(20, 20, 43, 0); }
+.more-enter-from, .more-leave-to { background: transparent; }
 
 @keyframes sheet-up {
   from { transform: translateY(100%); }

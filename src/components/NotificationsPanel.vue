@@ -37,10 +37,10 @@ const ui = useUiStore()
   right: 36px;
   width: 320px;
   max-width: calc(100vw - 32px);
-  background: #fff;
+  background: var(--card);
   border-radius: 14px;
   border: 1px solid var(--line);
-  box-shadow: 0 20px 50px rgba(20, 20, 43, 0.18);
+  box-shadow: var(--shadow-lg);
   padding: 16px;
   transform-origin: top right;
   animation: panel-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
@@ -71,7 +71,7 @@ const ui = useUiStore()
   padding: 9px 10px;
   border-radius: 9px;
   font-size: 12.5px;
-  background: var(--canvas);
+  background: var(--surface-2);
 }
 .alert-icon {
   flex-shrink: 0;
@@ -82,11 +82,11 @@ const ui = useUiStore()
   color: var(--rose);
 }
 .alert-row.warning {
-  background: #fff3d9;
-  color: #8a6420;
+  background: var(--warning-soft);
+  color: var(--warning-ink);
 }
 .alert-row.info {
-  background: #eef0ff;
+  background: var(--info-soft);
   color: var(--violet-deep);
 }
 @keyframes panel-in {

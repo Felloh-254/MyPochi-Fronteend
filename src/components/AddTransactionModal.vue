@@ -161,17 +161,17 @@ async function submit() {
 <style scoped>
 .txn-form { padding-top: 2px; }
 .txn-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-.type-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 18px; padding: 5px; border: 1px solid var(--line); border-radius: 13px; background: #f7f7fb; }
+.type-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 18px; padding: 5px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface-2); }
 .type-picker button { display: flex; min-height: 42px; align-items: center; justify-content: center; gap: 7px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--text-soft); font-size: 12px; font-weight: 650; }
-.type-picker button.active { border-color: #e9e8f5; background: #fff; color: var(--ink); box-shadow: 0 2px 5px rgba(20, 20, 43, 0.06); }
+.type-picker button.active { border-color: var(--line); background: var(--card); color: var(--ink); box-shadow: var(--shadow-sm); }
 .type-picker button.active :deep(svg) { color: var(--violet); }
 .type-icon { display: grid; width: 22px; height: 22px; place-items: center; border-radius: 50%; font-size: 17px; line-height: 1; }
 .expense-icon { background: var(--rose-soft); color: var(--rose); }
-.income-icon { background: var(--mint-soft); color: #168b49; }
-.amount-card { padding: 16px; border: 1px solid #d8d6ef; border-radius: 13px; background: #fbfaff; }
-.amount-card label, .field label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--ink-2); font-size: 12px; font-weight: 650; }
-.amount-input-wrap { display: flex; min-height: 52px; align-items: center; margin-top: 7px; border: 1px solid #d8d6ef; border-radius: 10px; background: #fff; }
-.amount-input-wrap:focus-within { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(124, 111, 238, 0.11); }
+.income-icon { background: var(--mint-soft); color: var(--success-ink); }
+.amount-card { padding: 16px; border: 1px solid var(--line); border-radius: 13px; background: var(--accent-soft); }
+.amount-card label, .field label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--text-soft); font-size: 12px; font-weight: 650; }
+.amount-input-wrap { display: flex; min-height: 52px; align-items: center; margin-top: 7px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.amount-input-wrap:focus-within { border-color: var(--violet); box-shadow: var(--ring); }
 .currency-prefix { padding-left: 13px; color: var(--text-soft); font-size: 12px; font-weight: 700; }
 .amount-input-wrap input { width: 100%; min-width: 0; border: 0; background: transparent; box-shadow: none !important; font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .amount-input-wrap input:focus { outline: none; }
@@ -182,38 +182,38 @@ async function submit() {
 .field-heading label { margin: 0; }
 .helper-text { color: var(--text-faint); font-size: 11px; }
 .account-picker { display: flex; flex-wrap: wrap; gap: 8px; }
-.account-picker button { display: inline-flex; min-height: 42px; align-items: center; gap: 7px; padding: 0 11px; border: 1px solid var(--line); border-radius: 10px; background: #fbfbfe; color: var(--text-soft); font-size: 12px; font-weight: 600; transition: border-color .15s ease, background .15s ease, color .15s ease, transform .1s ease; }
-.account-picker button:hover { border-color: #c9c5f6; background: #fff; }
+.account-picker button { display: inline-flex; min-height: 42px; align-items: center; gap: 7px; padding: 0 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--text-soft); font-size: 12px; font-weight: 600; transition: border-color .15s ease, background .15s ease, color .15s ease, transform .1s ease; }
+.account-picker button:hover { border-color: var(--line-strong); background: var(--card); }
 .account-picker button:active { transform: scale(.98); }
-.account-picker button.active { border-color: var(--violet); background: #f8f7ff; color: var(--ink); box-shadow: 0 0 0 2px rgba(124,111,238,.1); }
+.account-picker button.active { border-color: var(--violet); background: var(--accent-soft); color: var(--ink); box-shadow: var(--ring); }
 .account-picker button :deep(svg) { color: var(--violet); }
 .account-dot { width: 8px; height: 8px; border-radius: 50%; }
 .date-picker { display: flex; flex-wrap: wrap; gap: 6px; }
-.date-picker button { min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--text-soft); font-size: 11px; font-weight: 600; }
-.date-picker button:hover, .date-picker button.active { border-color: var(--violet); background: #f8f7ff; color: var(--violet-deep); }
-.custom-date { width: 100%; min-height: 38px; margin-top: 7px; padding: 8px 10px; border: 1px solid #dedeea; border-radius: 9px; background: #fff; color: var(--text); font-size: 12px; }
-.custom-date:focus { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(124,111,238,.11); outline: none; }
-.fee-input-wrap { display: flex; min-height: 36px; align-items: center; border: 1px solid #dedeea; border-radius: 9px; background: #fff; }
-.fee-input-wrap:focus-within { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(124,111,238,.11); }
+.date-picker button { min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--text-soft); font-size: 11px; font-weight: 600; }
+.date-picker button:hover, .date-picker button.active { border-color: var(--violet); background: var(--accent-soft); color: var(--accent-ink); }
+.custom-date { width: 100%; min-height: 38px; margin-top: 7px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--text); font-size: 12px; }
+.custom-date:focus { border-color: var(--violet); box-shadow: var(--ring); outline: none; }
+.fee-input-wrap { display: flex; min-height: 36px; align-items: center; border: 1px solid var(--line); border-radius: 9px; background: var(--card); }
+.fee-input-wrap:focus-within { border-color: var(--violet); box-shadow: var(--ring); }
 .fee-input-wrap .currency-prefix { padding-left: 10px; font-size: 11px; }
 .fee-input-wrap input { width: 100%; min-width: 0; padding: 8px 9px 8px 5px; border: 0; background: transparent; font-size: 12px; }
 .fee-input-wrap input:focus { outline: none; }
 .quick-categories { margin-top: 16px; }
 .category-picker { display: flex; flex-wrap: wrap; gap: 7px; }
-.category-picker button { min-height: 32px; padding: 0 11px; border: 1px solid var(--line); border-radius: 18px; background: #fff; color: var(--text-soft); font-size: 11px; font-weight: 600; }
-.category-picker button:hover, .category-picker button.active { border-color: var(--violet); background: #f8f7ff; color: var(--violet-deep); }
+.category-picker button { min-height: 32px; padding: 0 11px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: var(--text-soft); font-size: 11px; font-weight: 600; }
+.category-picker button:hover, .category-picker button.active { border-color: var(--violet); background: var(--accent-soft); color: var(--accent-ink); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 .field label span { color: var(--text-faint); font-size: 11px; font-weight: 500; }
-.field input, .field select { min-height: 44px; border-color: #dedeea; border-radius: 10px; background: #fff; font-size: 13px; }
-.field input:focus, .field select:focus { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(124, 111, 238, 0.11); }
+.field input, .field select { min-height: 44px; border-color: var(--line); border-radius: 10px; background: var(--card); font-size: 13px; }
+.field input:focus, .field select:focus { border-color: var(--violet); box-shadow: var(--ring); }
 .transfer-fields { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 9px; }
 .transfer-arrow { padding-bottom: 13px; color: var(--violet); font-size: 18px; font-weight: 700; }
 .details-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; margin-top: 18px; padding: 12px 0; border: 0; border-top: 1px dashed var(--line); background: transparent; color: var(--violet-deep); font-size: 12px; font-weight: 650; text-align: left; }
-.details-toggle-icon { display: grid; width: 22px; height: 22px; place-items: center; border: 1px solid #dcdaf5; border-radius: 50%; font-size: 16px; }
+.details-toggle-icon { display: grid; width: 22px; height: 22px; place-items: center; border: 1px solid var(--line); border-radius: 50%; font-size: 16px; }
 .details-panel { display: flex; flex-direction: column; gap: 14px; padding: 4px 0 2px; animation: panel-in 0.16s ease-out; }
 .field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.field-error { margin-top: 14px; padding: 10px 12px; border: 1px solid #f7d1d7; border-radius: 9px; background: #fff7f8; color: #bf344a; font-size: 12px; }
+.field-error { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--danger-line); border-radius: 9px; background: var(--rose-soft); color: var(--danger-ink); font-size: 12px; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; padding-top: 17px; border-top: 1px solid var(--line); }
 .btn-submit { min-width: 130px; min-height: 42px; justify-content: center; gap: 8px; border-radius: 10px; }
 .btn-submit:disabled { cursor: not-allowed; opacity: 0.8; }

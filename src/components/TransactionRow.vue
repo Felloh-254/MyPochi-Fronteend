@@ -46,7 +46,7 @@ const titleDisplay = () => props.transaction.title || props.transaction.category
   cursor: pointer;
 }
 .txn-row:hover {
-  background: var(--canvas);
+  background: var(--surface-2);
 }
 .txn-open {
   border: 0;
@@ -67,7 +67,7 @@ const titleDisplay = () => props.transaction.title || props.transaction.category
   padding: 1px 5px;
   border-radius: 4px;
   background: var(--mint-soft);
-  color: #1d7a44;
+  color: var(--success-ink);
   vertical-align: middle;
 }
 .txn-cat {

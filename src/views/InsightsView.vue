@@ -196,7 +196,7 @@ const biggestSpendDay = computed(() => {
 .rank-track {
   height: 7px;
   border-radius: 20px;
-  background: var(--canvas);
+  background: var(--surface-2);
   overflow: hidden;
 }
 .rank-fill {

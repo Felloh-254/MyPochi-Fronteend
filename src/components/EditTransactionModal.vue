@@ -118,7 +118,7 @@ async function remove() {
 <style scoped>
 .edit { display: flex; flex-direction: column; gap: 16px; }
 .amount { font-size: 24px; font-weight: 700; }
-.amount.income { color: #1d7a44; }
+.amount.income { color: var(--success-ink); }
 .amount small { margin-left: 6px; color: var(--text-soft); font-size: 12px; font-weight: 500; }
 .field { display: flex; flex-direction: column; gap: 7px; margin: 0; }
 .field label { font-size: 12px; font-weight: 650; }
@@ -126,6 +126,6 @@ async function remove() {
 .chips button { min-height: 36px; padding: 0 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--text); font-size: 13px; }
 .chips button.active { border-color: var(--violet-deep); background: var(--violet-deep); color: #fff; }
 .remember { display: flex; align-items: center; gap: 9px; font-size: 13px; }
-.warn { color: #a3324a; font-size: 13px; }
-.delete { margin-right: auto; color: #a3324a; }
+.warn { color: var(--danger-ink); font-size: 13px; }
+.delete { margin-right: auto; color: var(--danger-ink); }
 </style>

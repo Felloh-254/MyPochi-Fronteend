@@ -81,9 +81,9 @@ function handleAction() {
 <style scoped>
 .error-alert {
   --tone: var(--rose);
-  --tone-bg: #fff4f5;
-  --tone-line: #f9c9d0;
-  --tone-ink: #8a2c3b;
+  --tone-bg: var(--rose-soft);
+  --tone-line: var(--danger-line);
+  --tone-ink: var(--danger-ink);
   position: relative;
   display: flex;
   align-items: flex-start;
@@ -92,22 +92,22 @@ function handleAction() {
   border: 1px solid var(--tone-line);
   border-radius: 14px;
   background: var(--tone-bg);
-  box-shadow: 0 6px 18px rgba(20, 20, 43, 0.05);
+  box-shadow: var(--shadow-sm);
   animation: alert-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .error-alert.warning {
   --tone: #d98a0b;
-  --tone-bg: #fffaf0;
-  --tone-line: #f6dca8;
-  --tone-ink: #7a4f0a;
+  --tone-bg: var(--warning-soft);
+  --tone-line: var(--warning-line);
+  --tone-ink: var(--warning-ink);
 }
 
 .error-alert.info {
   --tone: var(--violet-deep);
-  --tone-bg: #f6f5ff;
-  --tone-line: #dcd8fb;
-  --tone-ink: #3e3592;
+  --tone-bg: var(--info-soft);
+  --tone-line: var(--info-line);
+  --tone-ink: var(--info-ink);
 }
 
 @keyframes alert-in {

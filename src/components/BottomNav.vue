@@ -93,10 +93,11 @@ onMounted(() => {
     grid-template-columns: repeat(5, 1fr);
     align-items: end;
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(12px);
+    background: var(--glass-card);
+    -webkit-backdrop-filter: saturate(1.8) blur(18px);
+    backdrop-filter: saturate(1.8) blur(18px);
     border-top: 1px solid var(--line);
-    box-shadow: 0 -6px 20px rgba(20, 20, 50, 0.06);
+    box-shadow: 0 -8px 30px -12px rgba(15, 17, 36, 0.18);
   }
   .bottom-nav a,
   .bottom-nav > button {
@@ -108,7 +109,8 @@ onMounted(() => {
     padding: 4px 0 2px;
     border: none;
     background: none;
-    color: #707090;
+    color: var(--text-faint);
+    transition: color 0.2s ease;
     font: inherit;
     text-decoration: none;
     cursor: pointer;
@@ -127,24 +129,30 @@ onMounted(() => {
     width: 56px;
     height: 30px;
     border-radius: 99px;
-    transition: background 0.2s ease;
+    transition: background 0.25s var(--ease), transform 0.25s var(--ease);
   }
   .bottom-nav .active {
-    color: var(--violet-deep);
+    color: var(--accent-ink);
   }
   .bottom-nav .active .pill {
-    background: rgba(124, 111, 238, 0.14);
+    background: var(--accent-soft);
+    animation: pill-in 0.35s var(--ease);
+  }
+  @keyframes pill-in {
+    from { transform: scaleX(0.6); opacity: 0.4; }
+    to { transform: scaleX(1); opacity: 1; }
   }
   .bottom-nav .active .label {
     font-weight: 700;
   }
   .bottom-nav a:active .pill,
   .bottom-nav > button:active .pill {
-    background: rgba(124, 111, 238, 0.2);
+    background: var(--accent-soft);
+    transform: scale(0.94);
   }
 
   .add {
-    color: var(--violet-deep) !important;
+    color: var(--accent-ink) !important;
   }
   .add-circle {
     display: grid;
@@ -154,10 +162,10 @@ onMounted(() => {
     margin-top: -22px;
     border: 4px solid var(--canvas);
     border-radius: 50%;
-    background: var(--violet);
+    background: linear-gradient(135deg, var(--violet), color-mix(in srgb, var(--violet) 60%, var(--teal)));
     color: #fff;
-    box-shadow: 0 6px 16px rgba(108, 92, 231, 0.4);
-    transition: transform 0.15s ease;
+    box-shadow: 0 8px 20px -4px color-mix(in srgb, var(--violet) 60%, transparent);
+    transition: transform 0.2s var(--ease);
   }
   .add:active .add-circle {
     transform: scale(0.93);
@@ -169,7 +177,7 @@ onMounted(() => {
     right: 6px;
     min-width: 18px;
     padding: 0 5px;
-    border: 2px solid #fff;
+    border: 2px solid var(--card);
     border-radius: 999px;
     background: var(--rose);
     color: #fff;
@@ -187,9 +195,9 @@ onMounted(() => {
     width: min(280px, calc(100vw - 20px));
     padding: 14px;
     border-radius: 14px;
-    background: var(--ink);
-    color: #fff;
-    box-shadow: 0 12px 30px rgba(20, 20, 43, 0.3);
+    background: var(--hero-solid);
+    color: var(--hero-ink);
+    box-shadow: var(--shadow-lg);
   }
   .hint::after {
     content: '';
@@ -198,14 +206,14 @@ onMounted(() => {
     bottom: -7px;
     width: 14px;
     height: 14px;
-    background: var(--ink);
+    background: var(--hero-solid);
     transform: rotate(45deg);
   }
   .hint p {
     margin: 0;
     font-size: 13.5px;
     line-height: 1.45;
-    color: #e6e6f7;
+    color: var(--hero-soft);
   }
   .hint strong { color: #fff; }
   .hint b { color: #c9c2ff; }

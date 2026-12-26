@@ -146,7 +146,11 @@ onBeforeUnmount(() => {
       />
       <main class="content">
         <router-view v-slot="{ Component, route }">
-          <component :is="Component" :key="route.fullPath" />
+          <Transition name="route" mode="out-in">
+            <div :key="route.fullPath" class="route-page">
+              <component :is="Component" />
+            </div>
+          </Transition>
         </router-view>
       </main>
     </div>
@@ -154,7 +158,9 @@ onBeforeUnmount(() => {
     <MoreSheet />
   </div>
   <router-view v-else v-slot="{ Component, route }">
-    <component :is="Component" :key="route.fullPath" />
+    <Transition name="route-fade" mode="out-in">
+      <component :is="Component" :key="route.fullPath" />
+    </Transition>
   </router-view>
 
   <AddTransactionModal v-if="auth.isAuthenticated && ui.txnModalOpen" />
@@ -179,7 +185,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
 }
 .content {
-  padding: 4px 36px 48px;
+  padding: 8px 36px 56px;
   min-width: 0;
   overflow-x: hidden;
 }
@@ -192,6 +198,15 @@ onBeforeUnmount(() => {
 }
 .route-error { margin: 12px 36px 4px; }
 @media (max-width: 760px) { .route-error { margin: 10px 16px 4px; } }
+.route-page { min-width: 0; }
+/* Page change: the old page fades quickly, the new one rises in. */
+.route-enter-active { transition: opacity 0.32s var(--ease), transform 0.32s var(--ease); }
+.route-leave-active { transition: opacity 0.14s ease-in, transform 0.14s ease-in; }
+.route-enter-from { opacity: 0; transform: translateY(10px); }
+.route-leave-to { opacity: 0; transform: translateY(-4px); }
+.route-fade-enter-active, .route-fade-leave-active { transition: opacity 0.22s ease; }
+.route-fade-enter-from, .route-fade-leave-to { opacity: 0; }
+
 .app-toast {
   position: fixed;
   z-index: 2000;
@@ -201,17 +216,28 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 10px;
   max-width: calc(100vw - 32px);
-  padding: 12px 16px;
-  border: 1px solid rgba(45, 212, 191, 0.35);
-  border-radius: 12px;
-  background: #102b2a;
-  color: #f0fdfa;
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.2);
+  padding: 11px 16px 11px 12px;
+  border: 1px solid var(--hero-line);
+  border-radius: 14px;
+  background: var(--hero-solid);
+  color: var(--hero-ink);
+  box-shadow: var(--shadow-lg);
   font-size: 13px;
   font-weight: 600;
 }
-.toast-check { color: #5eead4; font-size: 16px; }
-.app-toast-enter-active, .app-toast-leave-active { transition: opacity 220ms ease, transform 220ms ease; }
-.app-toast-enter-from, .app-toast-leave-to { opacity: 0; transform: translateY(10px); }
-@media (max-width: 640px) {.app-toast { right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); left: 16px; max-width: none; } }
+.toast-check {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--mint);
+  color: #062a17;
+  font-size: 12px;
+}
+.app-toast-enter-active { transition: opacity 0.3s var(--ease), transform 0.3s var(--ease); }
+.app-toast-leave-active { transition: opacity 0.2s ease, transform 0.2s ease; }
+.app-toast-enter-from { opacity: 0; transform: translateY(14px) scale(0.96); }
+.app-toast-leave-to { opacity: 0; transform: translateY(8px); }
+@media (max-width: 640px) {.app-toast { right: 16px; bottom: calc(88px + env(safe-area-inset-bottom)); left: 16px; max-width: none; } }
 </style>

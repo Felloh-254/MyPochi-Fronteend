@@ -59,7 +59,7 @@ tr.inactive {
   border-radius: 6px;
 }
 .icon-btn:hover {
-  background: var(--canvas);
+  background: var(--surface-2);
   color: var(--text);
 }
 .icon-btn.danger:hover {

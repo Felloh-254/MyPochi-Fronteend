@@ -123,7 +123,7 @@ function accountName(accountId) {
 .transaction-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .transaction-count { color: var(--text-faint); font-size: 12px; }
 .empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 58px 20px; text-align: center; }
-.empty-icon { display: grid; width: 44px; height: 44px; place-items: center; margin-bottom: 4px; border-radius: 14px; background: #f1efff; color: var(--violet); font-size: 20px; }
+.empty-icon { display: grid; width: 44px; height: 44px; place-items: center; margin-bottom: 4px; border-radius: 14px; background: var(--accent-soft); color: var(--violet); font-size: 20px; }
 .empty-state strong { color: var(--ink); font-size: 15px; }
 .empty-state p { max-width: 330px; color: var(--text-soft); font-size: 13px; line-height: 1.5; }
 .empty-state .btn { margin-top: 8px; }

@@ -42,8 +42,9 @@ function dismiss() {
   margin: 0 16px 12px;
   padding: 12px 12px 12px 16px;
   border-radius: 14px;
-  background: var(--ink, #15152b);
-  color: #fff;
+  background: var(--hero-bg);
+  color: var(--hero-ink);
+  box-shadow: var(--shadow);
 }
 .text {
   flex: 1;
@@ -54,7 +55,7 @@ function dismiss() {
   font-size: 13px;
 }
 .text span {
-  color: #c9c9e8;
+  color: var(--hero-soft);
   font-size: 12px;
 }
 .btn {
@@ -66,7 +67,7 @@ function dismiss() {
   flex: none;
   border: none;
   background: none;
-  color: #c9c9e8;
+  color: var(--hero-soft);
   font-size: 22px;
   line-height: 1;
   padding: 4px;

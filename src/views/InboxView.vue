@@ -308,7 +308,7 @@ h4 { font-size: 13px; margin: 16px 0 4px; }
 .question-head { display: flex; justify-content: space-between; gap: 12px; }
 .question-head > div, .row-main { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
 .amount { flex: none; font-weight: 700; }
-.amount.in { color: #1d7a44; }
+.amount.in { color: var(--success-ink); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips button { min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--text); font-size: 13px; }
 .chips button:hover:not(:disabled) { border-color: var(--violet); }
@@ -325,6 +325,6 @@ summary { cursor: pointer; font-weight: 600; }
 details[open] > summary { margin-bottom: 10px; }
 details > .btn { margin-top: 10px; }
 textarea, select { width: 100%; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text); font-size: 14px; }
-.raw { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--canvas); font-size: 12.5px; overflow-wrap: anywhere; }
+.raw { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--surface-2); font-size: 12.5px; overflow-wrap: anywhere; }
 .check { display: flex; align-items: center; gap: 9px; font-size: 13px; }
 </style>

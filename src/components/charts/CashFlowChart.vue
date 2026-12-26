@@ -2,61 +2,79 @@
 import { computed } from 'vue'
 import { Line } from 'vue-chartjs'
 import { formatMonth } from '../../utils/format'
+import { compactKsh, useChartTheme } from '../../composables/useChartTheme'
 
 const props = defineProps({
   monthlyData: { type: Array, required: true },
 })
+const theme = useChartTheme()
 
-const chartData = computed(() => ({
-  labels: props.monthlyData.map((m) => formatMonth(m.month)),
-  datasets: [
-    {
-      label: 'Income',
-      data: props.monthlyData.map((m) => m.income),
-      borderColor: '#37C871',
-      backgroundColor: 'rgba(55,200,113,.08)',
-      tension: 0.35,
-      fill: true,
-      pointRadius: 3,
-      pointBackgroundColor: '#37C871',
-    },
-    {
-      label: 'Expenses',
-      data: props.monthlyData.map((m) => m.expense),
-      borderColor: '#7C6FEE',
-      backgroundColor: 'rgba(124,111,238,.08)',
-      tension: 0.35,
-      fill: true,
-      pointRadius: 3,
-      pointBackgroundColor: '#7C6FEE',
-    },
-  ],
-}))
-
-const chartOptions = {
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: {
-    legend: {
-      position: 'bottom',
-      labels: { usePointStyle: true, boxWidth: 7, font: { family: 'Inter', size: 11.5 }, color: '#6C6C86' },
-    },
-  },
-  scales: {
-    y: {
-      grid: { color: '#EFEFF6' },
-      ticks: { font: { family: 'JetBrains Mono', size: 10.5 }, color: '#9C9CB4', callback: (v) => 'Ksh ' + v },
-    },
-    x: {
-      grid: { display: false },
-      ticks: { font: { family: 'Inter', size: 11.5 }, color: '#6C6C86' },
-    },
-  },
+// Vertical gradient under each line, fading to transparent.
+function fade(color) {
+  return (ctx) => {
+    const { chart } = ctx
+    if (!chart.chartArea) return 'transparent'
+    const g = chart.ctx.createLinearGradient(0, chart.chartArea.top, 0, chart.chartArea.bottom)
+    g.addColorStop(0, color + '40')
+    g.addColorStop(1, color + '00')
+    return g
+  }
 }
+
+const chartData = computed(() => {
+  const t = theme.value
+  const line = (label, key, color) => ({
+    label,
+    data: props.monthlyData.map((m) => m[key]),
+    borderColor: color,
+    backgroundColor: fade(color),
+    borderWidth: 2.5,
+    tension: 0.4,
+    fill: true,
+    pointRadius: 0,
+    pointHoverRadius: 5,
+    pointHoverBackgroundColor: color,
+    pointHoverBorderColor: t.card,
+    pointHoverBorderWidth: 3,
+  })
+  return {
+    labels: props.monthlyData.map((m) => formatMonth(m.month)),
+    datasets: [line('Income', 'income', '#22c47a'), line('Expenses', 'expense', t.dark ? '#8b80ff' : '#6d5efc')],
+  }
+})
+
+const chartOptions = computed(() => {
+  const t = theme.value
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    layout: { padding: { left: 6, right: 4 } },
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 6, boxHeight: 6, padding: 16, font: { size: 11.5 }, color: t.label },
+      },
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        border: { display: false },
+        grid: { color: t.grid },
+        ticks: { font: { family: 'JetBrains Mono', size: 10.5 }, color: t.tick, callback: compactKsh, maxTicksLimit: 5 },
+      },
+      x: {
+        border: { display: false },
+        grid: { display: false },
+        ticks: { font: { size: 11.5 }, color: t.label },
+      },
+    },
+  }
+})
 </script>
 
 <template>
-  <div style="height: 220px">
+  <div style="height: 230px">
     <Line :data="chartData" :options="chartOptions" />
   </div>
 </template>

@@ -116,7 +116,7 @@ async function submit() {
 }
 .type-toggle button {
   flex: 1;
-  background: #fff;
+  background: var(--card);
   border: none;
   padding: 9px;
   font-size: 13px;

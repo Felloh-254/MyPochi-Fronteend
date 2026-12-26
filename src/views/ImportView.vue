@@ -512,7 +512,7 @@ async function runImport() {
   text-overflow: ellipsis;
 }
 .sample th {
-  background: var(--canvas);
+  background: var(--surface-2);
   font-weight: 700;
 }
 .mapper-actions {
@@ -531,7 +531,7 @@ async function runImport() {
 }
 .success-banner {
   background: var(--mint-soft);
-  color: #1d7a44;
+  color: var(--success-ink);
   font-size: 12.5px;
   padding: 10px 14px;
   border-radius: 9px;
@@ -549,7 +549,7 @@ async function runImport() {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--violet);
-  background: #eef0ff;
+  background: var(--info-soft);
   padding: 3px 8px;
   border-radius: 20px;
 }
@@ -611,7 +611,7 @@ async function runImport() {
 .mini-input:hover,
 .mini-input:focus {
   border-color: var(--line);
-  background: #fff;
+  background: var(--card);
 }
 @media (max-width: 900px) {
   .statement-fields {

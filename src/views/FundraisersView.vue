@@ -220,10 +220,10 @@ function pct(f) {
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--mint-soft);
-  color: #1d7a44;
+  color: var(--success-ink);
 }
 .tag.closed {
-  background: var(--canvas);
+  background: var(--surface-2);
   color: var(--text-soft);
 }
 .amounts {
@@ -243,7 +243,7 @@ function pct(f) {
 .bar {
   height: 8px;
   border-radius: 999px;
-  background: var(--canvas);
+  background: var(--surface-2);
   overflow: hidden;
 }
 .bar span {

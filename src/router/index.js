@@ -45,6 +45,12 @@ const routeLoaders = {
 
 const routes = [
   {
+    path: '/',
+    name: 'onboarding',
+    component: () => import('../views/LoginView.vue'),
+    meta: { title: 'Welcome to MyPochi' },
+  },
+  {
     path: '/login',
     name: 'login',
     component: () => import('../views/LoginView.vue'),
@@ -57,7 +63,6 @@ const routes = [
     name: 'dashboard',
     component: () => import('../views/DashboardView.vue'),
     meta: { title: 'Dashboard', requiresAuth: true, loadData: 'dashboard' },
-    alias: '/',
   },
   {
     path: '/accounts',
@@ -167,6 +172,7 @@ router.beforeEach((to) => {
   if (to.name === 'login' && auth.isAuthenticated) {
     return safeRedirect(to.query.redirect)
   }
+  if (to.name === 'onboarding' && auth.isAuthenticated) return { name: 'dashboard' }
 })
 
 // Loads the data a page needs; App's "Try again" calls it for the current page.

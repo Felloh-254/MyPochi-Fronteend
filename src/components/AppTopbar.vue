@@ -7,6 +7,7 @@ import { useNotificationsStore } from '../stores/notifications'
 import Icon from './Icon.vue'
 import NotificationsPanel from './NotificationsPanel.vue'
 import SignOutButton from './SignOutButton.vue'
+import ThemeToggle from './ThemeToggle.vue'
 import logo from '../assets/Logo.png'
 
 const route = useRoute()
@@ -73,6 +74,7 @@ const todayLabel = new Date().toLocaleDateString('en-US', {
         <Icon name="bell" size="17" />
         <span v-if="notifications.count" class="bell-badge">{{ notifications.count }}</span>
       </button>
+      <ThemeToggle />
       <div ref="menuEl" class="profile-wrap">
       <button
         type="button"
@@ -121,23 +123,32 @@ const todayLabel = new Date().toLocaleDateString('en-US', {
   display: flex;
   align-items: center;
   gap: 20px;
-  padding: 22px 36px;
-  background: var(--canvas);
+  padding: 16px 36px;
+  background: var(--glass);
+  -webkit-backdrop-filter: saturate(1.6) blur(14px);
+  backdrop-filter: saturate(1.6) blur(14px);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
   position: sticky;
   top: 0;
   z-index: 5;
 }
 .bell-btn {
   position: relative;
-  background: #fff;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 9px;
+  border-radius: 12px;
   color: var(--text-soft);
-  display: flex;
+  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
 }
 .bell-btn:hover {
   color: var(--text);
+  background: var(--surface-2);
+  border-color: var(--line-strong);
 }
 .profile-wrap {
   position: relative;
@@ -156,7 +167,7 @@ const todayLabel = new Date().toLocaleDateString('en-US', {
 .profile-chip:hover,
 .profile-chip[aria-expanded='true'] {
   border-color: var(--line);
-  background: #fff;
+  background: var(--card);
 }
 .profile-caret {
   color: var(--text-faint);
@@ -174,9 +185,9 @@ const todayLabel = new Date().toLocaleDateString('en-US', {
   width: 260px;
   padding: 8px;
   border: 1px solid var(--line);
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 16px 40px rgba(20, 20, 43, 0.14);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--shadow-lg);
 }
 .account-menu-head {
   display: flex;
@@ -199,7 +210,7 @@ const todayLabel = new Date().toLocaleDateString('en-US', {
   font-weight: 500;
   text-decoration: none;
 }
-.account-menu-item:hover { background: var(--canvas); }
+.account-menu-item:hover { background: var(--surface-2); }
 .account-menu-item svg { color: var(--text-soft); }
 .account-menu-foot { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
 .account-menu-foot :deep(.sign-out-btn) { min-height: 42px; font-size: 14px; }
@@ -216,8 +227,8 @@ const todayLabel = new Date().toLocaleDateString('en-US', {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--mint);
-  color: var(--ink);
+  background: linear-gradient(135deg, var(--violet), var(--teal));
+  color: #fff;
   font-family: 'Space Grotesk', sans-serif;
   font-size: 12px;
   font-weight: 700;
@@ -308,13 +319,23 @@ const todayLabel = new Date().toLocaleDateString('en-US', {
   transform: translateY(-50%);
 }
 .search input {
-  width: 220px;
-  padding: 9px 12px 9px 33px;
-  border-radius: 9px;
+  width: 240px;
+  height: 40px;
+  padding: 0 12px 0 34px;
+  border-radius: 12px;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--card);
   font-size: 13px;
   color: var(--text);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, width 0.3s var(--ease);
+}
+.search input:focus {
+  outline: none;
+  border-color: var(--violet);
+  box-shadow: var(--ring);
+}
+@media (min-width: 1100px) {
+  .search input:focus { width: 300px; }
 }
 .search input::placeholder {
   color: var(--text-faint);
@@ -327,11 +348,14 @@ const todayLabel = new Date().toLocaleDateString('en-US', {
   }
   .topbar {
     gap: 12px;
-    padding: 12px 16px;
-    padding-top: max(12px, env(safe-area-inset-top, 0px));
+    padding: 10px 16px;
+    padding-top: max(10px, env(safe-area-inset-top, 0px));
   }
   .topbar-logo {
     display: flex;
+  }
+  .topbar-logo img {
+    filter: var(--logo-filter);
   }
   .topbar-actions {
     flex: 1 1 auto;
@@ -376,9 +400,6 @@ const todayLabel = new Date().toLocaleDateString('en-US', {
     min-width: 44px;
     min-height: 44px;
   }
-  .bell-btn {
-    padding: 10px;
-    border-radius: 12px;
-  }
+
 }
 </style>

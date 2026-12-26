@@ -4,6 +4,7 @@ import { useTransactionsStore } from '../stores/transactions'
 import { useSummaryStore } from '../stores/summary'
 import { useAccountsStore } from '../stores/accounts'
 import { useUiStore } from '../stores/ui'
+import { useAuthStore } from '../stores/auth'
 import { formatCurrency } from '../utils/format'
 import StatCard from '../components/StatCard.vue'
 import BudgetProgressRow from '../components/BudgetProgressRow.vue'
@@ -19,6 +20,10 @@ const transactionsStore = useTransactionsStore()
 const summaryStore = useSummaryStore()
 const accountsStore = useAccountsStore()
 const ui = useUiStore()
+const auth = useAuthStore()
+const hour = new Date().getHours()
+const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
+const firstName = (auth.user?.name || '').split(' ')[0]
 const { errors, addError, dismissError } = useErrorHandler()
 
 function categoryColor(catName) {
@@ -43,9 +48,11 @@ function accountName(accountId) {
 
     <div class="section-head">
       <div>
-        <h2>Dashboard</h2>
+        <span class="eyebrow">Dashboard</span>
+        <h2>{{ greeting }}{{ firstName ? `, ${firstName}` : '' }} 👋</h2>
         <p>A clear view of where your money stands today.</p>
       </div>
+      <button class="btn btn-primary head-add" @click="ui.openTxnModal()">+ Add transaction</button>
     </div>
 
     <LoadingSpinner v-if="accountsStore.loading || budgetsStore.loading || summaryStore.loading" label="Loading dashboard..." />
@@ -220,6 +227,22 @@ function accountName(accountId) {
 }
 .legend .amt {
   margin-left: auto;
+  color: var(--text);
+}
+.section-head .eyebrow {
+  display: block;
+  margin-bottom: 6px;
+}
+.chart-card:hover {
+  box-shadow: var(--shadow-lg);
+}
+@media (max-width: 760px) {
+  .head-add {
+    display: none;
+  }
+  .section-head h2 {
+    font-size: 23px;
+  }
 }
 
 @media (max-width: 980px) {

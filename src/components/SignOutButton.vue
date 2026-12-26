@@ -49,28 +49,28 @@ async function ask() {
   gap: 9px;
   min-height: 48px;
   padding: 0 18px;
-  border: 1px solid #f6cdd3;
+  border: 1px solid var(--danger-line);
   border-radius: 12px;
-  background: #fff;
-  color: #c43a4d;
+  background: var(--card);
+  color: var(--danger-ink);
   font-size: 15px;
   font-weight: 700;
   transition: background 0.15s ease, transform 0.15s ease;
 }
 .block .sign-out-btn { width: 100%; }
-.sign-out-btn:hover { background: #fff4f5; }
+.sign-out-btn:hover { background: var(--rose-soft); }
 .sign-out-btn:active { transform: scale(0.98); }
 
 .sign-out-confirm {
   padding: 14px;
-  border: 1px solid #f6cdd3;
+  border: 1px solid var(--danger-line);
   border-radius: 12px;
-  background: #fff4f5;
+  background: var(--rose-soft);
   animation: confirm-in 0.18s ease-out;
 }
 .sign-out-confirm p {
   margin: 0 0 12px;
-  color: #8a2c3b;
+  color: var(--danger-ink);
   font-size: 14px;
   font-weight: 700;
 }
@@ -85,25 +85,24 @@ async function ask() {
   font-size: 14px;
   font-weight: 700;
 }
-.cancel { border: 1px solid var(--line); background: #fff; color: var(--text); }
+.cancel { border: 1px solid var(--line); background: var(--card); color: var(--text); }
 .confirm { border: 0; background: var(--rose); color: #fff; }
 .confirm:active, .cancel:active { transform: scale(0.97); }
 
-/* Dark sidebar variant. */
+/* Sidebar variant (theme="dark" for historical reasons). */
 .dark .sign-out-btn {
   justify-content: flex-start;
   min-height: 42px;
   padding: 0 12px;
   border: 0;
+  border-radius: 11px;
   background: transparent;
-  color: #b9b9dc;
+  color: var(--sidebar-ink-soft);
   font-size: 13.5px;
   font-weight: 500;
 }
-.dark .sign-out-btn:hover { background: var(--ink-2); color: #fff; }
-.dark .sign-out-confirm { border-color: #45456f; background: var(--ink-2); }
-.dark .sign-out-confirm p { color: #fff; font-size: 13px; }
-.dark .cancel { border-color: #45456f; background: transparent; color: #d6d6f0; }
+.dark .sign-out-btn:hover { background: var(--rose-soft); color: var(--danger-ink); }
+.dark .sign-out-confirm p { font-size: 13px; }
 .dark .sign-out-actions button { min-height: 38px; font-size: 13px; }
 
 @keyframes confirm-in {

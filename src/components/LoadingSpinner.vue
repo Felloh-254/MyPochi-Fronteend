@@ -39,7 +39,7 @@ defineProps({
 .spinner-container.fullscreen {
   position: fixed;
   inset: 0;
-  background: rgba(245, 245, 250, 0.95);
+  background: color-mix(in srgb, var(--canvas) 92%, transparent);
   backdrop-filter: blur(2px);
   z-index: 9999;
 }

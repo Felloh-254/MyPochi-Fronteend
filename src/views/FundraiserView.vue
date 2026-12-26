@@ -542,10 +542,10 @@ h4 {
   padding: 3px 9px;
   border-radius: 999px;
   background: var(--mint-soft);
-  color: #1d7a44;
+  color: var(--success-ink);
 }
 .tag.closed {
-  background: var(--canvas);
+  background: var(--surface-2);
   color: var(--text-soft);
 }
 .amounts {
@@ -566,7 +566,7 @@ h4 {
   height: 10px;
   margin: 8px 0 6px;
   border-radius: 999px;
-  background: var(--canvas);
+  background: var(--surface-2);
   overflow: hidden;
 }
 .bar span {
@@ -589,7 +589,7 @@ h4 {
   gap: 3px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: var(--canvas);
+  background: var(--surface-2);
 }
 .label {
   font-size: 11.5px;
@@ -638,7 +638,7 @@ h4 {
   font-size: 11px;
   padding: 0 6px;
   border-radius: 999px;
-  background: var(--canvas);
+  background: var(--surface-2);
 }
 .panel {
   display: flex;
@@ -726,7 +726,7 @@ h4 {
 .src {
   font-size: 10px;
   font-weight: 700;
-  color: #1d7a44;
+  color: var(--success-ink);
 }
 .amount {
   font-weight: 700;
@@ -776,7 +776,7 @@ h4 {
   height: 5px;
   max-width: 220px;
   border-radius: 999px;
-  background: var(--canvas);
+  background: var(--surface-2);
   overflow: hidden;
 }
 .mini-bar span {
@@ -792,14 +792,14 @@ h4 {
 }
 .status.ok {
   background: var(--mint-soft);
-  color: #1d7a44;
+  color: var(--success-ink);
 }
 .status.warn {
-  background: #fff4e0;
-  color: #95600b;
+  background: var(--warning-soft);
+  color: var(--warning-ink);
 }
 .status.muted {
-  background: var(--canvas);
+  background: var(--surface-2);
   color: var(--text-soft);
 }
 .move .row,
@@ -874,7 +874,7 @@ textarea {
   padding-top: 10px;
 }
 .danger {
-  color: #a3324a;
+  color: var(--danger-ink);
 }
 .btn.small {
   padding: 4px 10px;

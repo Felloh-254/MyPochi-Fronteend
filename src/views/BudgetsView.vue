@@ -95,7 +95,7 @@ function handleDelete(id) {
   align-items: center;
   gap: 12px;
   align-self: flex-start;
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 6px 8px;
@@ -109,7 +109,7 @@ function handleDelete(id) {
   display: flex;
 }
 .period-arrow:hover {
-  background: var(--canvas);
+  background: var(--surface-2);
   color: var(--text);
 }
 .period-label {

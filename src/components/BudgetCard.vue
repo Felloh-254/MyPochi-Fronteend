@@ -58,7 +58,7 @@ const emit = defineEmits(['delete'])
   border-radius: 6px;
 }
 .icon-btn:hover {
-  background: var(--canvas);
+  background: var(--surface-2);
   color: var(--rose);
 }
 .budget-amounts {

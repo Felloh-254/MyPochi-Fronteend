@@ -5,6 +5,15 @@ import { useUiStore } from '../stores/ui'
 import { CURRENCIES } from '../utils/currencies'
 import { INSTITUTIONS, INSTITUTION_GROUPS, institutionFor, defaultAccountName } from '../utils/institutions'
 import BaseModal from './BaseModal.vue'
+import Icon from './Icon.vue'
+import { GROUP_IMAGES } from '../utils/imagery'
+
+const GROUP_BLURBS = {
+  mobile: 'Synced from your SMS',
+  bank: 'Import PDF or CSV statements',
+  savings: 'Cash, Saccos and money market funds',
+  loan: 'Track what you owe',
+}
 
 const props = defineProps({
   account: { type: Object, default: null },
@@ -96,9 +105,18 @@ async function submit() {
   <BaseModal :title="title" :subtitle="subtitle" :prevent-close="submitting" @close="close">
     <!-- Step 1: what is it? -->
     <div v-if="step === 'pick'" class="picker">
-      <input v-model="query" class="picker-search" type="search" placeholder="Search banks, wallets, lenders" aria-label="Search institutions" />
-      <section v-for="g in groups" :key="g.key" class="picker-group">
-        <h4>{{ g.label }}</h4>
+      <div class="picker-search-wrap">
+        <Icon name="search" size="16" />
+        <input v-model="query" class="picker-search" type="search" placeholder="Search banks, wallets, lenders" aria-label="Search institutions" />
+      </div>
+      <section v-for="(g, gi) in groups" :key="g.key" class="picker-group" :style="{ '--i': gi }">
+        <header class="group-banner">
+          <img :src="GROUP_IMAGES[g.key]" alt="" />
+          <div class="group-banner-text">
+            <h4>{{ g.label }}</h4>
+            <span>{{ GROUP_BLURBS[g.key] }}</span>
+          </div>
+        </header>
         <div class="tiles">
           <button v-for="item in g.items" :key="item.key" type="button" class="tile" @click="pick(item)">
             <span class="badge" :style="{ '--a': item.colors[0], '--b': item.colors[1] }">{{ item.short }}</span>
@@ -188,20 +206,89 @@ async function submit() {
   flex-direction: column;
   gap: 14px;
 }
+.picker-search-wrap {
+  position: relative;
+  color: var(--text-faint);
+}
+.picker-search-wrap svg {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+}
 .picker-search {
   width: 100%;
-  padding: 9px 12px;
+  height: 44px;
+  padding: 0 14px 0 38px;
   border: 1px solid var(--line);
-  border-radius: 9px;
-  font-size: 13px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 14px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
-.picker-group h4 {
-  margin: 0 0 8px;
-  font-size: 11px;
+.picker-search:focus {
+  outline: none;
+  border-color: var(--violet);
+  background: var(--card);
+  box-shadow: var(--ring);
+}
+.picker-group {
+  animation: group-in 0.45s var(--ease) both;
+  animation-delay: calc(var(--i) * 60ms);
+}
+@keyframes group-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+/* Photo banner per group; the gradient underneath shows while it loads or offline. */
+.group-banner {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 76px;
+  margin-bottom: 10px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--hero-bg);
+  isolation: isolate;
+}
+.group-banner img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s var(--ease);
+}
+.picker-group:hover .group-banner img {
+  transform: scale(1.05);
+}
+.group-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(20, 15, 60, 0.92) 0%, rgba(20, 15, 60, 0.62) 55%, rgba(20, 15, 60, 0.38) 100%);
+}
+.group-banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 14px 11px;
+  color: #fff;
+}
+.group-banner h4 {
+  margin: 0;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--text-soft);
+  letter-spacing: -0.01em;
+}
+.group-banner span {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 11.5px;
 }
 .tiles {
   display: grid;
@@ -216,16 +303,21 @@ async function submit() {
   min-width: 0;
   padding: 12px 6px 10px;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--card, #fff);
+  border-radius: 14px;
+  background: var(--card);
   color: var(--text);
   cursor: pointer;
-  transition: border-color 0.15s ease, transform 0.15s ease;
+  transition: border-color 0.2s ease, transform 0.2s var(--ease), box-shadow 0.2s ease, background 0.2s ease;
 }
 .tile:hover,
 .tile:focus-visible {
-  border-color: var(--violet);
-  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--violet) 55%, var(--line));
+  background: var(--surface-2);
+  box-shadow: var(--shadow);
+  transform: translateY(-2px);
+}
+.tile:active {
+  transform: scale(0.97);
 }
 .tile-label {
   max-width: 100%;
@@ -240,8 +332,9 @@ async function submit() {
   flex: none;
   width: 38px;
   height: 38px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: linear-gradient(135deg, var(--a), var(--b));
+  box-shadow: 0 6px 14px -6px var(--a), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   color: #fff;
   font-size: 11px;
   font-weight: 800;
@@ -259,8 +352,9 @@ async function submit() {
   margin-bottom: 16px;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--canvas);
+  border-radius: 14px;
+  background: var(--surface-2);
+  animation: group-in 0.35s var(--ease) both;
 }
 .chosen-text {
   display: flex;
@@ -298,7 +392,7 @@ async function submit() {
   padding: 8px 10px;
   border-radius: 8px;
   background: var(--mint-soft);
-  color: #1d7a44;
+  color: var(--success-ink);
   font-size: 12px;
 }
 .field-hint {

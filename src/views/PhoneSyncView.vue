@@ -442,12 +442,12 @@ h4 {
 }
 .warn {
   font-size: 12.5px;
-  color: #a3324a;
+  color: var(--danger-ink);
   margin: 8px 0;
 }
 .ok {
   font-size: 12.5px;
-  color: #1d7a44;
+  color: var(--success-ink);
   margin: 8px 0;
 }
 .steps {
@@ -468,7 +468,7 @@ h4 {
   place-items: center;
   font-size: 13px;
   font-weight: 700;
-  background: var(--canvas);
+  background: var(--surface-2);
   border: 1px solid var(--line);
 }
 .step.done .num {
@@ -534,7 +534,7 @@ dd {
   font-size: 12px;
 }
 .danger {
-  color: #a3324a;
+  color: var(--danger-ink);
 }
 .devices {
   list-style: none;
@@ -597,8 +597,8 @@ dd {
   font-size: 13.5px;
 }
 .tag.waiting {
-  background: #fdecef;
-  color: #a3324a;
+  background: var(--rose-soft);
+  color: var(--danger-ink);
 }
 .tag {
   margin-left: 6px;
@@ -607,7 +607,7 @@ dd {
   padding: 1px 6px;
   border-radius: 4px;
   background: var(--mint-soft);
-  color: #1d7a44;
+  color: var(--success-ink);
 }
 @media (max-width: 480px) {
   dl {
