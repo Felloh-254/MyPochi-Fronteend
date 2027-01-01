@@ -46,27 +46,16 @@ const routeLoaders = {
 const routes = [
   {
     path: '/',
-    redirect: () => (useAuthStore().isAuthenticated ? '/dashboard' : '/login'),
+    name: 'onboarding',
+    component: () => import('../views/LoginView.vue'),
+    meta: { title: 'Welcome to MyPochi' },
   },
   {
     path: '/login',
     name: 'login',
     component: () => import('../views/LoginView.vue'),
-    meta: { title: 'Sign in', authMode: 'login' },
-    beforeEnter: (to) => {
-      if (to.query.mode === 'register') {
-        const { mode, ...rest } = to.query
-        return { name: 'register', query: rest, replace: true }
-      }
-    },
+    meta: { title: 'Sign in' },
   },
-  {
-    path: '/register',
-    name: 'register',
-    component: () => import('../views/LoginView.vue'),
-    meta: { title: 'Create account', authMode: 'register' },
-  },
-  { path: '/signup', redirect: '/register' },
   // Old links to the former "Unauthorized" page land on sign-in instead.
   { path: '/unauthorized', redirect: '/login' },
   {
@@ -180,9 +169,10 @@ router.beforeEach((to) => {
     return { name: 'login', query }
   }
 
-  if ((to.name === 'login' || to.name === 'register') && auth.isAuthenticated) {
+  if (to.name === 'login' && auth.isAuthenticated) {
     return safeRedirect(to.query.redirect)
   }
+  if (to.name === 'onboarding' && auth.isAuthenticated) return { name: 'dashboard' }
 })
 
 // Loads the data a page needs; App's "Try again" calls it for the current page.
