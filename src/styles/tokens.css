@@ -485,3 +485,28 @@ table.txn-table {
     border: none !important;
   }
 }
+
+/* Refined app surfaces: a quieter canvas, clearer card edges and touch sized
+   controls across the dashboard, forms and secondary pages. */
+@media (min-width: 761px) {
+  .content { padding-top: 18px !important; }
+  .card { border-radius: 20px; box-shadow: 0 2px 5px rgba(15,17,36,.025), 0 12px 32px -24px rgba(15,17,36,.22); }
+  .section-head { padding: 12px 0 7px; }
+}
+
+@media (max-width: 760px) {
+  body { font-size: 14px; }
+  .content { padding-left: 17px !important; padding-right: 17px !important; }
+  .section-head { align-items: flex-start; flex-direction: column; gap: 12px; padding: 10px 1px 3px; }
+  .section-head h2 { font-size: clamp(25px, 7vw, 31px); letter-spacing: -.045em; }
+  .section-head p { max-width: 42ch; font-size: 13px; line-height: 1.5; }
+  .section-head > .btn, .section-head > button { width: 100%; min-height: 46px; justify-content: center; }
+  .card { padding: 17px; border-radius: 18px; box-shadow: 0 1px 3px rgba(15,17,36,.025), 0 8px 22px -18px rgba(15,17,36,.28); }
+  .field input, .field select, .field textarea { min-height: 46px; font-size: 16px; border-radius: 12px; }
+  .field-row { grid-template-columns: 1fr; gap: 0; }
+  .filter-row { flex-wrap: nowrap; overflow-x: auto; margin-right: -17px; padding: 1px 17px 5px 0; scrollbar-width: none; }
+  .filter-row::-webkit-scrollbar { display: none; }
+  .filter-row button { flex: 0 0 auto; min-height: 36px; }
+  .grid-2 { grid-template-columns: 1fr !important; }
+  .hero-row { gap: 10px !important; }
+}
