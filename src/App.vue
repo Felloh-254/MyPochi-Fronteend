@@ -127,7 +127,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="auth.isAuthenticated" class="app-shell" :class="{ 'nav-open': ui.mobileNavOpen }">
+  <!-- The shell is for signed-in pages only. Right after sign-in the route is
+       still /login for a moment; showing the shell then put the login form
+       inside the app frame, which looked like sign-in had failed. -->
+  <div v-if="auth.isAuthenticated && route.meta.requiresAuth" class="app-shell" :class="{ 'nav-open': ui.mobileNavOpen }">
     <AppSidebar />
     <div class="main">
       <AppTopbar class="no-print" />

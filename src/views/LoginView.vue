@@ -56,9 +56,34 @@ const showGoogle = !isAndroidApp()
 
 function handleGoogleCredential(response) {
   auth.googleLogin(response.credential)
-    .then(() => router.replace(safeRedirect(route.query.redirect)))
+    .then(goToApp)
     .catch(() => {})
 }
+
+// True from a successful sign-in until the next page is on screen, so the
+// button keeps saying "Signing you in…" instead of looking like it failed.
+const redirecting = ref(false)
+const busy = computed(() => auth.loading || redirecting.value)
+
+// Opens the signed-in app. The next page's code is loaded on demand; if that
+// fails (poor connection, or an old copy of the app after a deploy), a full
+// page load is used instead of leaving the user on the sign-in screen.
+async function goToApp() {
+  const target = safeRedirect(route.query.redirect)
+  redirecting.value = true
+  try {
+    await router.replace(target)
+  } catch {
+    // handled below
+  }
+  if (router.currentRoute.value.meta.requiresAuth) return
+  window.location.replace(target)
+}
+
+// Fetch the dashboard's code while the user types, so it opens at once.
+onMounted(() => {
+  import('./DashboardView.vue').catch(() => {})
+})
 
 function loadGoogleSignIn() {
   if (!googleClientId) return
@@ -94,10 +119,11 @@ async function submit() {
   try {
     if (mode.value === 'login') await auth.login(form.email, form.password)
     else await auth.register(form.email, form.password, form.name)
-    router.replace(safeRedirect(route.query.redirect))
   } catch {
     // The auth store exposes its error state to the form.
+    return
   }
+  await goToApp()
 }
 
 function toggleMode() {
@@ -224,6 +250,7 @@ function toggleMode() {
             <label for="email">Email address</label>
             <input
               id="email"
+              name="email"
               v-model.trim="form.email"
               type="email"
               inputmode="email"
@@ -241,6 +268,7 @@ function toggleMode() {
             <div class="password-wrap">
               <input
                 id="password"
+                name="password"
                 ref="passwordInput"
                 v-model="form.password"
                 :type="showPassword ? 'text' : 'password'"
@@ -250,7 +278,7 @@ function toggleMode() {
                 :aria-invalid="!!auth.error || undefined"
                 aria-describedby="auth-error"
                 required
-                minlength="8"
+                :minlength="mode === 'register' ? 8 : undefined"
               />
               <button
                 type="button"
@@ -271,20 +299,20 @@ function toggleMode() {
             </div>
           </Transition>
 
-          <button type="submit" class="btn btn-primary auth-submit submit-button" :disabled="auth.loading" :aria-busy="auth.loading">
-            <span v-if="auth.loading" class="btn-spinner" aria-hidden="true"></span>
-            {{ auth.loading ? (mode === 'login' ? 'Signing you in…' : 'Creating your account…') : mode === 'login' ? 'Sign in' : 'Create account' }}
-            <span v-if="!auth.loading" class="auth-arrow" aria-hidden="true">→</span>
+          <button type="submit" class="btn btn-primary auth-submit submit-button" :disabled="busy" :aria-busy="busy">
+            <span v-if="busy" class="btn-spinner" aria-hidden="true"></span>
+            {{ busy ? (mode === 'login' ? 'Signing you in…' : 'Creating your account…') : mode === 'login' ? 'Sign in' : 'Create account' }}
+            <span v-if="!busy" class="auth-arrow" aria-hidden="true">→</span>
           </button>
         </form>
 
         <template v-if="showGoogle && googleClientId">
         <div class="auth-divider"><span>or</span></div>
 
-        <button type="button" class="google-btn submit-button" :disabled="auth.loading || (!!googleClientId && !googleReady)" :aria-busy="auth.loading" @click="signInWithGoogle">
-          <span v-if="auth.loading" class="btn-spinner" aria-hidden="true"></span>
+        <button type="button" class="google-btn submit-button" :disabled="busy || (!!googleClientId && !googleReady)" :aria-busy="busy" @click="signInWithGoogle">
+          <span v-if="busy" class="btn-spinner" aria-hidden="true"></span>
           <span class="google-mark" aria-hidden="true">G</span>
-          {{ auth.loading ? 'Signing in…' : googleReady ? 'Continue with Google' : 'Loading Google…' }}
+          {{ busy ? 'Signing in…' : googleReady ? 'Continue with Google' : 'Loading Google…' }}
         </button>
         </template>
 
