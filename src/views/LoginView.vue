@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useAuthStore } from '../stores/auth'
+import { lastSignedInEmail, useAuthStore } from '../stores/auth'
 import { safeRedirect } from '../router'
 import logo from '../assets/Logo.png'
 import { isAndroidApp } from '../native/mpesaSms'
@@ -39,8 +39,13 @@ function continueOnboarding() {
   if (onboardingStep.value < onboardingCards.length - 1) onboardingStep.value++
   else router.push({ name: 'login', query: { mode: 'register' } })
 }
-// After a session expires the email is filled in, so only the password is needed.
-const form = reactive({ email: auth.sessionNotice?.email || '', password: '', name: '' })
+// After a session expires, or on a device someone has signed in on before,
+// the email is filled in so only the password is needed.
+const form = reactive({
+  email: auth.sessionNotice?.email || (mode.value === 'login' ? lastSignedInEmail() : ''),
+  password: '',
+  name: '',
+})
 const showPassword = ref(false)
 const passwordInput = ref(null)
 
@@ -128,6 +133,8 @@ async function submit() {
 
 function toggleMode() {
   mode.value = mode.value === 'login' ? 'register' : 'login'
+  // A new account is for someone new: don't carry over the remembered email.
+  if (mode.value === 'register' && form.email === lastSignedInEmail()) form.email = ''
   auth.$patch({ error: null, sessionNotice: null })
 }
 </script>
@@ -183,7 +190,7 @@ function toggleMode() {
               <Icon name="arrowRight" size="17" />
             </button>
           </div>
-          <p class="onboarding-skip">You can explore at your own pace. <router-link to="/login?mode=register">Skip introduction</router-link></p>
+          <p class="onboarding-skip">Already have an account? <router-link to="/login">Sign in</router-link> · <router-link to="/login?mode=register">Skip to sign-up</router-link></p>
         </div>
       </section>
     </main>

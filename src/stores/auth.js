@@ -36,6 +36,28 @@ const notices = {
 
 let expiryTimer = null
 
+// Remembered on the device after any sign-in, and kept after signing out, so
+// a returning user opens on sign-in (email filled in) instead of the welcome
+// cards. Only the email is kept: never the token or the password.
+const LAST_EMAIL_KEY = 'mypochi_last_email'
+
+// Users already signed in before this was added have no remembered email yet:
+// take it from their saved account so they too skip the welcome cards later.
+try {
+  const saved = JSON.parse(localStorage.getItem('mypochi_user') || 'null')
+  if (!localStorage.getItem(LAST_EMAIL_KEY) && saved?.email) localStorage.setItem(LAST_EMAIL_KEY, saved.email)
+} catch {
+  // unreadable saved user: nothing to remember
+}
+
+export function lastSignedInEmail() {
+  return localStorage.getItem(LAST_EMAIL_KEY) || ''
+}
+
+export function hasSignedInOnDevice() {
+  return !!lastSignedInEmail()
+}
+
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     token: localStorage.getItem('mypochi_token') || null,
@@ -149,6 +171,7 @@ export const useAuthStore = defineStore('auth', {
       this.sessionNotice = null
       localStorage.setItem('mypochi_token', data.token)
       localStorage.setItem('mypochi_user', JSON.stringify(data.user))
+      if (data.user?.email) localStorage.setItem(LAST_EMAIL_KEY, data.user.email)
       resetSessionSignal()
       this.watchExpiry()
     },

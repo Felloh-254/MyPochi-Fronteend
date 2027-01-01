@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { useAuthStore } from '../stores/auth'
+import { hasSignedInOnDevice, useAuthStore } from '../stores/auth'
 import { useAccountsStore } from '../stores/accounts'
 import { useBudgetsStore } from '../stores/budgets'
 import { useGoalsStore } from '../stores/goals'
@@ -173,6 +173,8 @@ router.beforeEach((to) => {
     return safeRedirect(to.query.redirect)
   }
   if (to.name === 'onboarding' && auth.isAuthenticated) return { name: 'dashboard' }
+  // Someone has signed in on this device before: skip the welcome cards.
+  if (to.name === 'onboarding' && hasSignedInOnDevice()) return { name: 'login', query: to.query }
 })
 
 // Loads the data a page needs; App's "Try again" calls it for the current page.
