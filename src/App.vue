@@ -51,7 +51,8 @@ function handleUnauthorized() {
   const path = current.matched.length
     ? (current.meta.requiresAuth ? current.fullPath : '')
     : `${window.location.pathname}${window.location.search}`
-  const redirect = path && !['/', '/dashboard', '/login'].includes(path) ? path : undefined
+  const basePath = path.split('?')[0]
+  const redirect = basePath && !['/', '/dashboard', '/login', '/register', '/signup'].includes(basePath) ? path : undefined
   auth.expireSession()
   resetUserStores()
   router.replace({ name: 'login', query: redirect ? { redirect } : {} })
